@@ -4,7 +4,8 @@ import {projectSigns,stops} from './projects.js'
 
 const $=selector=>document.querySelector(selector)
 const sections=Array.from(document.querySelectorAll('main section'))
-const points=[0,15,51,stops[0],100]
+const points=[0,15,52,stops[0],100]
+const details=Array.from(document.querySelectorAll('#about p,#about .primary'))
 const nav=Array.from(document.querySelectorAll('nav a'))
 const cover=$('#cover'), shade=$('#shade'), world=$('#world')
 const tour=$('.tour'), scrollButton=$('.scroll')
@@ -18,6 +19,19 @@ const meter=sections.map((section,i)=>{
   $('.meter div').append(button)
   return button
 })
+let feedback
+$('.copy').onclick=async()=>{
+  const mail=$('.mail'),status=$('.email [role="status"]')
+  clearTimeout(feedback)
+  try{
+    await navigator.clipboard.writeText(mail.href.slice('mailto:'.length))
+    status.textContent='Email copied'
+  }catch{
+    getSelection().selectAllChildren(mail)
+    status.textContent='Address selected · Copy manually'
+  }
+  feedback=setTimeout(()=>status.textContent='',2400)
+}
 const screen=desktop()
 const projects=projectSigns(stop,travel)
 let draw, dirty=true
@@ -123,7 +137,7 @@ function atmosphere(t,intro,portal){
       const xx=(innerWidth<700?a:.5+.5*a)*innerWidth
       ctx.fillRect(xx,((b+t*(k+.22)*.55)%1)*innerHeight*.32,1,k*16)
     }else{
-      const depth=(k+portal*.92)%1
+      const depth=(k+portal*1.15+t*.085)%1
       ctx.fillStyle='rgba(186,255,76,'+depth+')'
       ctx.font=(9+depth**4*56)+'px monospace'
       const scale=.18+depth**3*2.2
@@ -145,7 +159,8 @@ function frame(now){
   const still=reduced.matches&&!playing
   if(playing&&!draw)return
   if(playing){
-    p=Math.min(100,p+dt*(p>27&&p<40?1.65:2.8))
+    const reading=(p>27&&p<40)||(p>44&&p<55)
+    p=Math.min(100,p+dt*(reading?1.65:2.8))
     seek(p)
     if(p===100)stop()
   }else if(jump){
@@ -156,7 +171,7 @@ function frame(now){
   }else{
     const diff=progress()-p
     if(still||Math.abs(diff)<.012){
-      if(!diff&&!dirty&&(still||p>=26&&p<45))return
+      if(!diff&&!dirty&&(still||p>=26&&p<42))return
       p=progress()
     }else p+=diff*(1-Math.exp(-dt*10))
   }
@@ -168,12 +183,12 @@ function frame(now){
   pointer.x=mx
   pointer.y=my
   projects.update(p,dt,still)
-  const i=p<4?0:p<47?1:p<56?2:p<91?3:4
+  const i=p<4?0:p<48?1:p<56?2:p<91?3:4
   if(i!==current)chapter(i)
   const alpha=[
     1-smooth(p,0,3.9),
     smooth(p,4,7)*(1-smooth(p,43,46)),
-    smooth(p,46,49)*(1-smooth(p,54,56)),
+    smooth(p,47.6,49.4)*(1-smooth(p,54.5,56)),
     smooth(p,55.8,58)*(1-smooth(p,88,91)),
     smooth(p,90,95)
   ]
@@ -185,19 +200,26 @@ function frame(now){
     const shift=(1-a)*(p>points[j]?-42:42)
     s.style.transform=(!still&&j!==1)?'translateY('+shift+'px)':'none'
   })
+  if(alpha[2])details.forEach((item,j)=>{
+    const reveal=still?1:smooth(p,49+j*.55,50.4+j*.55)
+    item.style.opacity=reveal
+    item.style.visibility=reveal?'inherit':'hidden'
+    item.style.translate='0 '+(1-reveal)*22+'px'
+  })
   const intro=1-smooth(p,0,6)
   cover.style.opacity=intro
   if(intro>0){
     cover.style.transform=still?'none':'scale('+(1.019+(1-intro)*.15)+') translate('+(-x*.9)+'%,'+(-y*.85)+'%)'
   }
-  const portal=smooth(p,42,45)*(1-smooth(p,45,48))
-  if(!still&&(intro||portal))atmosphere(time,intro,ramp(p,42,48))
+  const portal=smooth(p,42,45)*(1-smooth(p,47,49.5))
+  if(!still&&(intro||portal))atmosphere(time,intro,ramp(p,42,49.5))
   weather.style.opacity=still?0:intro+portal
-  const flash=still?0:smooth(p,43,45)*(1-smooth(p,45,47))
-  shade.style.backgroundColor=flash?'#030508':''
-  shade.style.opacity=Math.max(flash,alpha[2],alpha[3]*(document.body.classList.contains('immersive')?0:.8),alpha[4])
-  const scene=still?(p<4?0:p<25?15:p<45?Math.min(p,40):p<56?51:p<91?stops[projects.index]:100):p
-  if(draw)draw(scene,x,y,time,pointer)
+  const flash=still?0:smooth(p,43,45)*(1-smooth(p,47.1,49))
+  shade.style.backgroundColor=flash?'rgba(3,5,8,'+flash+')':''
+  const immersive=document.body.classList.contains('immersive')
+  shade.style.opacity=Math.max(flash,alpha[2],immersive?0:Math.max(alpha[3]*.8,alpha[4]))
+  const scene=still?(p<4?0:p<25?15:p<45?Math.min(p,40):p<56?points[2]:p<91?stops[projects.index]:100):p
+  if(draw)draw(scene,x,y,time,pointer,alpha[4])
   const label=p<25?'01   /   Workstation':p<31?'02   /   Proxy':p<39?'03   /   Repeater':''
   if($('.scene-label').textContent!==label)$('.scene-label').textContent=label
   $('.scene-label').hidden=!label

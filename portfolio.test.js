@@ -22,6 +22,12 @@ test('production tour, navigation and fallback', async t => {
         return type==='webgl2'?null:get.call(this,type,...args)
       }
     })
+    await page.addInitScript(deny=>{
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{
+        if(deny)throw new Error('Clipboard unavailable')
+        window.copied=value
+      }}})
+    },fallback)
     await page.goto(server.resolvedUrls.local[0],{waitUntil:'networkidle'})
     await page.locator(fallback?'#fallback canvas':'body.immersive #world canvas').waitFor({state:'attached'})
     if(!mobile){
@@ -63,11 +69,26 @@ test('production tour, navigation and fallback', async t => {
     }
     await page.keyboard.press('End')
     await page.waitForSelector('#contact:not([inert]) .mail')
+    const mail=await page.getAttribute('#contact .mail','href')
+    assert.equal(mail,'mailto:jenslinjemz123@gmail.com')
+    assert.equal(await page.locator('#contact .links a[href^="https://"]').count(),3)
+    await page.getByRole('button',{name:'Copy email address'}).click()
+    const address=await page.evaluate(()=>window.copied||getSelection().toString().trim())
+    assert.equal(address,mail.slice(7))
+    assert.match(await page.textContent('.email [role=status]'),fallback?/selected/:/copied/)
     await page.keyboard.press('Home')
     await page.waitForSelector('#home:not([inert]) .primary')
+    if(!mobile){
+      const scrollToPercent=p=>page.evaluate(n=>scrollTo(0,(document.body.offsetHeight-innerHeight)*n/100),p)
+      await scrollToPercent(46)
+      await page.waitForFunction(()=>document.querySelector('#weather').style.opacity==='1')
+      await scrollToPercent(49)
+      await page.waitForSelector('#about:not([inert]) h2')
+      assert.equal(await page.locator('#about .primary').isVisible(),false)
+    }
     await page.click('nav a[href="#about"]')
     await page.waitForSelector('#about:not([inert]) .primary')
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#about')).opacity==='1')
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#about .primary')).opacity==='1')
     assert.ok(await page.evaluate(()=>scrollY/(document.body.offsetHeight-innerHeight)<.54))
     await page.close()
   }

@@ -71,15 +71,15 @@ export async function studio(screen,city) {
   lamp(lime,2,0,.2,3.2)
   lamp(lime,4,-.65,2.1,2)
   const desk=new T.MeshStandardMaterial({color:0x0a0c0b,roughness:.18,bumpMap:weave,bumpScale:.001})
-  bar(room,desk,0,-.14,.5,7.7,.27,3,.07)
-  bar(room,glow,0,-.15,.5,7.71,.012,3.01)
+  bar(room,desk,.32,-.14,.5,8.34,.27,3,.07)
+  bar(room,glow,.32,-.15,.5,8.35,.012,3.01)
   const pad=panel(1024,360)
   pad.box(0,0,1024,360,'#151817')
   for(let i=0;i<1024;i+=24)pad.box(i,10,2,i%96===0?16:6,'#868b7a')
   pad.text('// JEMZ',840,330,'#c1ff0a',30)
   const mat=add(room,new T.PlaneGeometry(3.67,1.29),new T.MeshBasicMaterial({map:texture(pad.canvas)}),.26,.005,1.21)
   mat.rotation.x=-Math.PI/2
-  for(const x of [-3.45,3.45])bar(room,steel,x,-1.4,.5,.23,2.4,2.6)
+  for(const x of [-3.45,4.09])bar(room,steel,x,-1.4,.5,.23,2.4,2.6)
   for(let i=0;i<5;i++){
     const x=i*.21-.6
     cable([[x,.95,-.12],[x*.5,.13,-.2],[x*.95,.025,-.5],[x+.62,.02,-.8],[x+.8,-.35,-1.12],[x+.68,-2,-1.28]])
@@ -102,8 +102,8 @@ export async function studio(screen,city) {
   room.add(keys)
   oval(black,1.24,.056,1.25,.16,.08,.25)
   const pc=cabinet(room)
-  pc.group.position.set(2.93,0,.23)
-  pc.group.rotation.y=-.23
+  pc.group.position.set(3.18,0,.26)
+  pc.group.rotation.y=-.49
   const suit=[oval(black,0,.14,2.56,.82,.66,.415)]
   for(const sign of [-1,1]){
     const handX=sign>0?1.21:-.46
@@ -142,9 +142,9 @@ export async function studio(screen,city) {
     [-.21,2.65,-1.03, 0,1.12,1.08],
     [.08,1.62,-4.21, 0,1.05,-.24],
     [2.56,2.37,-4.85, 0,.87,.41],
-    [6.88,2.83,1.72, 1.2,1.02,1.1],
-    [4.32,2.62,5.39, 0,1.04,1.25],
-    [1.54,1.92,4.3, 0,1.22,1.17],
+    [6.46,2.72,2.58, 2.1,1.02,.77],
+    [3.39,1.65,3.7, 2.81,1.12,.54],
+    [1.98,2.14,5.09, -.24,1.22,1.05],
     [.66,1.67,2.74, .15,1.31,.19],
     [.51,1.45,1.76, 0,1.26,0],
     [0,1.26,1.53, 0,1.26,0]

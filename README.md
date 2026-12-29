@@ -1,6 +1,6 @@
 # Jenslin Jemz
 
-Move the pointer across the particle portrait. Scroll or choose **Play tour** to travel over the monitor, around the workstation, through a simulated desktop, and into a skyline of interactive project signs. About appears as the camera enters the city. Scroll or use the arrows to visit one tower at a time, alternating left and right. Open a sign to see the project and press Escape to return. Scrolling or pressing Escape interrupts playback.
+Move the pointer across the particle portrait. Scroll or choose **Play tour** to travel over the monitor, around the workstation, through a simulated desktop, and into a skyline of interactive project signs. The binary tunnel lingers before the name and About text appear in sequence. Scroll or use the arrows to visit one tower at a time, alternating left and right. Open a sign to see the project and press Escape to return. Scrolling or pressing Escape interrupts playback.
 
 ## Run locally
 
@@ -12,7 +12,9 @@ The cover uses the GitHub handle as a display name. The About section and contac
 
 The interactive figure is a stylized stand-in for Jenslin. Its surface in `public/figure.bin` was resampled and reshaped from [Infinite, 3D Head Scan](https://threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb) by Lee Perry-Smith / Infinite-Realities under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Attribution travels with the build in `THIRD-PARTY.txt`. The skyline, loft window and fallback illustration are original AI-generated artwork.
 
-The workstation uses a virtual 34-inch ultrawide and a portrait 24-inch display. All desktop activity is drawn locally in `display.js`. No real interception, database access, or network testing takes place. The camera in `studio.js` moves continuously from the portrait to the display. `city.js` projects the HTML links onto the buildings with the same perspective as the WebGL camera. The original project copy and URLs are in `index.html`, with expanded descriptions in `projects.js`.
+The workstation uses a virtual 34-inch ultrawide and a portrait 24-inch display. The glass side of the PC faces the seat. Its round cooler display shows a simulated temperature and never reads device sensors. All desktop activity is drawn locally in `display.js`. No real interception, database access, or network testing takes place. The camera in `studio.js` moves continuously from the portrait to the display. `city.js` projects the HTML links onto the buildings with the same perspective as the WebGL camera. The original project copy and URLs are in `index.html`, with expanded descriptions in `projects.js`.
+
+In Contact, the orbiting 3D @ follows the pointer. Select the address to open a mail app or press the adjacent button to copy it. If the browser blocks clipboard access, the address is selected for manual copying.
 
 Without WebGL2, the site keeps the canvas desktop and portfolio over the city artwork. Reduced motion uses fixed views between sections unless the visitor explicitly starts the tour.
 

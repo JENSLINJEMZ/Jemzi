@@ -51,13 +51,45 @@ function impeller(lit){
   return map
 }
 
+// Simulated CPU temperature, independent of the visitor's hardware.
+function pumpDisplay(){
+  const {canvas,c,box}=panel(384,384)
+  const map=texture(canvas)
+  c.textAlign='center'
+  let last
+  function update(time){
+    const temp=Math.round(37+2*Math.sin(time*1.28))
+    if(temp===last)return
+    last=temp
+    box(0,0,384,384,'#030807')
+    c.lineWidth=16
+    for(let i=0;i<48;i++){
+      const a=.73*Math.PI+i*.102
+      c.strokeStyle=i<temp?'#acff2c':'#26453a'
+      c.beginPath()
+      c.arc(192,192,166,a,a+.075)
+      c.stroke()
+    }
+    c.fillStyle='#bcff54'
+    c.font='bold 49px Arial'
+    c.fillText('CPU',192,114)
+    c.font='bold 146px Arial'
+    c.fillStyle='#f5fff8'
+    c.fillText(temp+'°',201,254)
+    for(let i=0;i<17;i++){
+      const h=10+29*Math.sin((i+temp)*.79)**4
+      box(110+10*i,295-h/2,6,h,'#adff40')
+    }
+    map.needsUpdate=true
+  }
+  return {map,update}
+}
+
 export function cabinet(room){
-  const group=new T.Group()
-  room.add(group)
-  // Work in the plane of the component tray. Front is left, glass faces the viewer.
   const tray=new T.Group()
-  tray.rotation.y=Math.PI/2
-  group.add(tray)
+  room.add(tray)
+  // Put the glass corner on the right so both the orbit and the seat see inside.
+  tray.scale.x=-1
   const dark=0x151a1a, steel=0x454e4f, edge=0x88918b, green=0x94ff28
   const metal=new T.MeshStandardMaterial({roughness:.47,metalness:.26,emissive:0x050706})
   const light=new T.MeshBasicMaterial()
@@ -136,19 +168,25 @@ export function cabinet(room){
     box(steel,x,1.404,-.16,.052,.537,.222)
     led(i%2?green:0x548d20,x,1.404,-.046,.023,.461,.007)
   }
-  const pump=new T.CylinderGeometry(.194,.194,.221,40)
+  const display=pumpDisplay()
   const black=new T.MeshStandardMaterial({color:0x1d2521,roughness:.39})
-  add(pump,black,.344,1.37,-.145).rotation.x=Math.PI/2
-  add(new T.TorusGeometry(.177,.009,6,48),new T.MeshBasicMaterial({color:green}),.344,1.37,-.032)
-  for(let i=-1;i<=1;i++)led(green,.344+i*.041,1.37,-.031,.018,.086,.006,0,0,-.35)
+  const pump=new T.CylinderGeometry(.273,.256,.402,64)
+  add(pump,black,.317,1.396,-.046).rotation.x=Math.PI/2
+  for(let i=0;i<42;i++){
+    const angle=i*Math.PI/21
+    box(steel,.317+.273*Math.cos(angle),1.396+.273*Math.sin(angle),.03,.014,.012,.176,0,0,angle)
+  }
+  add(new T.TorusGeometry(.259,.009,8,64),new T.MeshBasicMaterial({color:green}),.317,1.396,.156)
+  add(new T.CircleGeometry(.241,80),new T.MeshBasicMaterial({map:display.map}),.317,1.396,.16).scale.x=-1
   for(const sign of [-1,1]){
     const dy=sign*.048
+    box(edge,.045,1.36+dy,.028,.073,.079,.082)
     const path=new T.CatmullRomCurve3([
-      new T.Vector3(.198,1.37+dy,-.121),new T.Vector3(.13,1.31+dy,.061),
+      new T.Vector3(.038,1.36+dy,.028),new T.Vector3(-.043,1.295+dy,.121),
       new T.Vector3(-.231,1.236+dy,.196),new T.Vector3(-.485,1.435+dy,.276),
       new T.Vector3(-.57+dy,1.804,.252)
     ])
-    add(new T.TubeGeometry(path,32,.028,10,false),black,0,0,0)
+    add(new T.TubeGeometry(path,32,.034,10,false),black,0,0,0)
   }
 
   // Vertically mounted dual-fan card, machined X brace and illuminated nameplate.
@@ -178,7 +216,7 @@ export function cabinet(room){
   c.fillStyle='#eaffec'
   c.fillText('GEFORCE RTX 5090',30,60)
   for(let i=0;i<3;i++)rect(765+34*i,15,19,44,'#a5ff2b')
-  add(new T.PlaneGeometry(1.418,.099),new T.MeshBasicMaterial({map:texture(canvas)}),.173,.982,.371)
+  add(new T.PlaneGeometry(1.418,.099),new T.MeshBasicMaterial({map:texture(canvas)}),.173,.982,.371).scale.x=-1
 
   // One draw per material for the repeated hardware, including the animated rotors.
   for(const [material,parts] of batches){
@@ -201,7 +239,8 @@ export function cabinet(room){
   glass.forceSinglePass=true
   add(new T.PlaneGeometry(1.93,1.765),glass,-.035,1.105,.624)
   add(new T.PlaneGeometry(.94,1.765),glass,-.999,1.105,.155).rotation.y=-Math.PI/2
-  return {group,animate(time){
+  return {group:tray,animate(time){
+    display.update(time)
     cooler.rotation=time*6.1
     gpu.rotation=time*4.6
   }}
