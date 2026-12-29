@@ -1,10 +1,10 @@
 import {desktop,ramp,smooth} from './display.js'
 
-import {projectSigns} from './projects.js'
+import {projectSigns,stops} from './projects.js'
 
 const $=selector=>document.querySelector(selector)
 const sections=Array.from(document.querySelectorAll('main section'))
-const points=[0,15,62,73,100]
+const points=[0,15,51,stops[0],100]
 const nav=Array.from(document.querySelectorAll('nav a'))
 const cover=$('#cover'), shade=$('#shade'), world=$('#world')
 const tour=$('.tour'), scrollButton=$('.scroll')
@@ -86,14 +86,15 @@ for(const type of ['wheel','touchstart','keydown','pointerdown']){
   },{passive:true})
 }
 addEventListener('pointermove',e=>{
-  hovering=true
   if(e.isPrimary){
+    hovering=true
     mx=e.clientX/innerWidth-.5
     my=e.clientY/innerHeight-.5
   }
 })
 document.addEventListener('pointerleave',()=>hovering=false)
 addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hovering=false})
+addEventListener('pointercancel',()=>hovering=false)
 addEventListener('resize',()=>{dirty=true})
 document.fonts.ready.then(()=>dirty=true)
 function chapter(i){
@@ -124,9 +125,16 @@ function atmosphere(t,intro,portal){
     }else{
       const depth=(k+portal*.92)%1
       ctx.fillStyle='rgba(186,255,76,'+depth+')'
-      ctx.font=(9+depth**4*62)+'px monospace'
-      const scale=.2+depth**3*2.4
-      ctx.fillText(k>.5?'1':'0',(.5+(a-.5)*scale)*innerWidth,(.5+(b-.5)*scale)*innerHeight)
+      ctx.font=(9+depth**4*56)+'px monospace'
+      const scale=.18+depth**3*2.2
+      const u=(a-.5)*scale,v=(b-.5)*scale
+      const posX=(.5+u)*innerWidth,posY=(.5+v)*innerHeight
+      ctx.fillText(k>.5?'1':'0',posX,posY)
+      ctx.strokeStyle='rgba(186,255,76,'+depth*.36+')'
+      ctx.beginPath()
+      ctx.moveTo(posX,posY)
+      ctx.lineTo(posX-u*innerWidth*.24,posY-v*innerHeight*.24)
+      ctx.stroke()
     }
   }
 }
@@ -137,7 +145,7 @@ function frame(now){
   const still=reduced.matches&&!playing
   if(playing&&!draw)return
   if(playing){
-    p=Math.min(100,p+dt*(p>57?1.52:p>27&&p<40?1.65:2.8))
+    p=Math.min(100,p+dt*(p>27&&p<40?1.65:2.8))
     seek(p)
     if(p===100)stop()
   }else if(jump){
@@ -160,14 +168,14 @@ function frame(now){
   pointer.x=mx
   pointer.y=my
   projects.update(p,dt,still)
-  const i=p<4?0:p<57?1:p<70?2:p<92?3:4
+  const i=p<4?0:p<47?1:p<56?2:p<91?3:4
   if(i!==current)chapter(i)
   const alpha=[
     1-smooth(p,0,3.9),
     smooth(p,4,7)*(1-smooth(p,43,46)),
-    smooth(p,56,60)*(1-smooth(p,67,71)),
-    smooth(p,69,72)*(1-smooth(p,89,92)),
-    smooth(p,92,96)
+    smooth(p,46,49)*(1-smooth(p,54,56)),
+    smooth(p,55.8,58)*(1-smooth(p,88,91)),
+    smooth(p,90,95)
   ]
   sections.forEach((s,j)=>{
     const a=alpha[j]
@@ -182,13 +190,13 @@ function frame(now){
   if(intro>0){
     cover.style.transform=still?'none':'scale('+(1.019+(1-intro)*.15)+') translate('+(-x*.9)+'%,'+(-y*.85)+'%)'
   }
-  const portal=smooth(p,42,45)*(1-smooth(p,45,50))
-  if(!still&&(intro||portal))atmosphere(time,intro,ramp(p,42,50))
+  const portal=smooth(p,42,45)*(1-smooth(p,45,48))
+  if(!still&&(intro||portal))atmosphere(time,intro,ramp(p,42,48))
   weather.style.opacity=still?0:intro+portal
   const flash=still?0:smooth(p,43,45)*(1-smooth(p,45,47))
   shade.style.backgroundColor=flash?'#030508':''
   shade.style.opacity=Math.max(flash,alpha[2],alpha[3]*(document.body.classList.contains('immersive')?0:.8),alpha[4])
-  const scene=still?(p<4?0:p<25?15:p<45?Math.min(p,40):p<70?60:p<75.5?73:p<81?78:p<86.5?84:p<92?88.5:100):p
+  const scene=still?(p<4?0:p<25?15:p<45?Math.min(p,40):p<56?51:p<91?stops[projects.index]:100):p
   if(draw)draw(scene,x,y,time,pointer)
   const label=p<25?'01   /   Workstation':p<31?'02   /   Proxy':p<39?'03   /   Repeater':''
   if($('.scene-label').textContent!==label)$('.scene-label').textContent=label

@@ -13,6 +13,7 @@ test('production tour, navigation and fallback', async t => {
     const mobile=mode!=="desktop",fallback=mode==="fallback"
     const page=await browser.newPage(mobile?{viewport:{width:390,height:844},reducedMotion:'reduce'}:{})
     page.setDefaultTimeout(7000)
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     page.on('pageerror',error=>errors.push(error.message))
     page.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push(r.url())})
     if(fallback)await page.addInitScript(()=>{
@@ -37,8 +38,18 @@ test('production tour, navigation and fallback', async t => {
     }else{
       const names=['Sudo Society','ScreenSYNC','Nebula','ORBits']
       for(let i=0;i<4;i++){
-        if(i&&(mobile||i===2))await page.click('[aria-label="Next project"]')
+        if(i)await page.click('[aria-label="Next project"]')
         const link=page.locator('.work a').nth(i)
+        await page.waitForFunction(i=>{
+          const a=document.querySelectorAll('.work a')[i]
+          return !a.inert&&a.style.opacity==='1'&&a.getBoundingClientRect().width>innerWidth*.4
+        },i)
+        await page.waitForTimeout(360)
+        const rect=await link.boundingBox()
+        const center=(rect.x+rect.width/2)/page.viewportSize().width
+        assert.ok(mobile?Math.abs(center-.5)<.07:i%2?center>.6:center<.4)
+        assert.equal(await page.locator('.work a:not([inert])').count(),1)
+        assert.equal(await page.textContent('.district span'),'0'+(i+1)+' / 04')
         await link.click()
         assert.equal(await page.textContent('#project-title'),names[i])
         assert.equal(await page.getAttribute('dialog a','href'),await link.getAttribute('href'))
@@ -47,6 +58,8 @@ test('production tour, navigation and fallback', async t => {
         await page.waitForSelector('dialog',{state:'hidden'})
         await page.waitForTimeout(800)
       }
+      await page.click('[aria-label="Previous project"]')
+      await page.waitForFunction(()=>document.querySelector('.district span').textContent==='03 / 04')
     }
     await page.keyboard.press('End')
     await page.waitForSelector('#contact:not([inert]) .mail')
@@ -54,6 +67,8 @@ test('production tour, navigation and fallback', async t => {
     await page.waitForSelector('#home:not([inert]) .primary')
     await page.click('nav a[href="#about"]')
     await page.waitForSelector('#about:not([inert]) .primary')
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#about')).opacity==='1')
+    assert.ok(await page.evaluate(()=>scrollY/(document.body.offsetHeight-innerHeight)<.54))
     await page.close()
   }
   assert.deepEqual(errors,[])

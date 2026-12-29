@@ -11,8 +11,9 @@ export async function figure(room,suit){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))
   geo.setAttribute('surface',new T.InterleavedBufferAttribute(buffer,3,3))
+  const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
-    cursor:{value:new T.Vector2()},time:{value:0},turn:{value:new T.Vector2()},
+    trail:{value:trail},time:{value:0},turn:{value:new T.Vector2()},
     ratio:{value:1},resolution:{value:1},influence:{value:0}
   }
   const points=new T.Points(geo,new T.ShaderMaterial({
@@ -20,7 +21,7 @@ export async function figure(room,suit){
     vertexShader:`
       attribute vec3 surface;
       uniform float time, ratio, resolution, influence;
-      uniform vec2 cursor,turn;
+      uniform vec2 trail[7],turn;
       varying vec3 tint;
       varying float alpha;
       mat2 spin(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -46,16 +47,27 @@ export async function figure(room,suit){
         #endif
         vec4 mv=modelViewMatrix*vec4(v,1.);
         vec4 clip=projectionMatrix*mv;
-        vec2 delta=(clip.xy/clip.w-cursor)*vec2(ratio,1.);
-        float wave=influence*(1.-smoothstep(.0,.32,length(delta)));
+        vec2 aspect=vec2(ratio,1.);
+        vec2 screen=clip.xy/clip.w*aspect;
+        vec2 flow=vec2(0.);
+        // A delayed counter-motion pulls the surface back after each sweep.
+        for(int i=0;i<6;i++){
+          vec2 drag=(trail[i]-trail[i+1])*aspect;
+          vec2 d=screen-trail[i+1]*aspect-.4*drag;
+          d+=.027*sin(17.*d.yx+v.z*2.+time);
+          float weight=exp(-dot(d,d)*16.);
+          flow+=weight*drag*(i<3?.72:-.33);
+        }
+        flow*=influence/(1.+length(flow)*4.);
+        float wave=length(flow)*4.;
+        flow+=.24*vec2(-flow.y,flow.x)*sin(15.*screen.y+5.*screen.x+v.z+time);
         float edge=1.-smoothstep(-3.55,-1.9,v.y);
         #ifdef SUIT
         edge=.35;
         #endif
         float loose=edge*edge*.24+float(seed>.981)*.17;
         vec2 jitter=vec2(sin(seed*734.+time),cos(seed*665.+time));
-        clip.xy+=clip.w*(normalize(delta+vec2(.0001))*wave*(.06+seed*.11)
-          +jitter*(wave*wave*.18+loose*seed*seed))/vec2(ratio,1.);
+        clip.xy+=clip.w*(flow+jitter*(wave*.009+loose*seed*seed))/aspect;
         gl_Position=clip;
         float size=resolution*projectionMatrix[1][1]/max(.4,-mv.z);
         gl_PointSize=clamp(size*(.00204+seed*.00086+wave*.0008),1.,4.8);
@@ -85,6 +97,7 @@ export async function figure(room,suit){
   // Share the cursor field across the face, sleeves and hands.
   const positions=[],normals=[],v=new T.Vector3(),n=new T.Vector3()
   for(const part of suit){
+    part.removeFromParent()
     part.updateMatrix()
     const transform=new T.Matrix3().getNormalMatrix(part.matrix)
     const surface=new MeshSurfaceSampler(part).build()
@@ -104,18 +117,19 @@ export async function figure(room,suit){
   shader.defines={SUIT:1}
   shader.uniforms=uniforms
   const sleeves=new T.Points(body,shader)
-  // Keep monitor text behind the head from showing through the points.
-  const core=new T.Mesh(new T.SphereGeometry(1,32,20),new T.MeshBasicMaterial({color:0x050904}))
-  core.scale.set(.235,.335,.265)
-  core.position.set(.014,1.52,2.25)
-  room.add(points,sleeves,core)
+  room.add(points,sleeves)
+  let last=-1
   return (p,x,y,time,renderer,pointer)=>{
     const home=1-smooth(p,0,8)
-    points.visible=sleeves.visible=core.visible=p<22
+    points.visible=sleeves.visible=p<22
     points.position.set(0,1.196+Math.sin(time*1.36)*.009,2.27)
     uniforms.time.value=time
     uniforms.turn.value.set(x*(.38+.58*home)+.08*home+.035*Math.sin(time*.79),.13+y*(.21+.24*home))
-    uniforms.cursor.value.set(pointer.x*2,-pointer.y*2)
+    trail[0].set(pointer.x*2,-pointer.y*2)
+    const dt=time-last
+    last=time
+    const follow=dt<0||dt>.25||pointer.active<.001?1:1-Math.exp(-dt*15)
+    for(let i=1;i<trail.length;i++)trail[i].lerp(trail[i-1],follow)
     uniforms.ratio.value=innerWidth/innerHeight
     uniforms.resolution.value=renderer.domElement.height
     uniforms.influence.value=pointer.active*(1-smooth(p,18,22))

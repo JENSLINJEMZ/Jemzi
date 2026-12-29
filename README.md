@@ -1,6 +1,6 @@
 # Jenslin Jemz
 
-Move the pointer across the particle portrait. Scroll or choose **Play tour** to travel over the monitor, around the workstation, through a simulated desktop, and down a street of interactive project signs. Use the arrows to visit the next signs, open one to see the project, and press Escape to return. Scrolling or pressing Escape interrupts playback.
+Move the pointer across the particle portrait. Scroll or choose **Play tour** to travel over the monitor, around the workstation, through a simulated desktop, and into a skyline of interactive project signs. About appears as the camera enters the city. Scroll or use the arrows to visit one tower at a time, alternating left and right. Open a sign to see the project and press Escape to return. Scrolling or pressing Escape interrupts playback.
 
 ## Run locally
 
@@ -18,7 +18,15 @@ Without WebGL2, the site keeps the canvas desktop and portfolio over the city ar
 
 ## Motion reference notes
 
-### Particle and hardware revision
+### Interactive portrait and city revision
+
+| Question | Evidence and result |
+| --- | --- |
+| How does the [Kinos](https://kinos-grjmw8ky.manus.space/) portrait respond to movement? | Answered for the public desktop hero. In a second Chrome pass at 1024 × 576, the pointer moved from (490, 300) to (645, 315) in five steps. The point cloud followed the sweep and settled again after the pointer stopped. The public rendering code also shows velocity smoothing and a restoring force. The shader here uses a short pointer history with a delayed reverse displacement. Exact numerical equivalence and Kinos touch behavior remain unverified. |
+| What changed on the desk? | Both monitor backs use the same Alienware-inspired model. The black 34-inch housing with white feet, white portrait housing, extra curvature and green lighting are custom choices. The glass cabinet draws on the [O11 Vision Compact](https://lian-li.com/product/o11-vision-compact/) and [GeForce RTX 5090](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/). These are artistic models with no claim of physical accuracy. |
+| How are the projects presented? | The [DNEG interview on atmospheric cityscapes](https://www.awn.com/vfxworld/double-negative-delivers-joi-blade-runner-2049) informed the haze and isolated highlights. The skyline art, alternating architecture, binary signs and data trails are local. The production browser test checks the desktop side of each sign, mobile centering, project details and repository links. |
+
+### Initial particle and hardware research
 
 | Reference | What the evidence supports |
 | --- | --- |

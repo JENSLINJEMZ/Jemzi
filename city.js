@@ -1,28 +1,33 @@
 import * as T from 'three'
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js'
-import { Reflector } from 'three/addons/objects/Reflector.js'
 import { panel, smooth } from './display.js'
+import { stops } from './projects.js'
 
 function facade(){
-  const {canvas,box,c}=panel(512,1536)
-  box(0,0,512,1536,'#091617')
-  for(let i=0;i<22;i++){
-    const x=i*23+5
-    box(x,0,19,1536,i%5?'#162422':'#071012')
-    for(let j=0;j<90;j++){
+  const {canvas,box,c}=panel(512,2048)
+  box(0,0,512,2048,'#040b0e')
+  for(let i=0;i<32;i++){
+    const x=i*16
+    const brightness=Math.random()
+    box(x,0,15,2048,brightness>.8?'#193131':'#0d1b1b')
+    for(let j=0;j<128;j++){
       const lit=Math.random()
-      c.globalAlpha=.2+Math.random()*.8
-      box(x+1,17*j,16,12,lit>.95?'#eaffec':lit>.855?'#86ae9a':'#091312')
+      c.globalAlpha=.25+Math.random()*.75
+      box(x+1,16*j,11,11,lit>.96?'#fdffe3':lit>.88?'#a8d9c6':'#030708')
+    }
+    c.globalAlpha=1
+    if(i%4===0){
+      box(x,0,7,2048,'#010809')
+      box(x,0,1,2048,'#73918b')
     }
   }
-  c.globalAlpha=1
-  for(let j=0;j<6;j++){
-    box(0,j*255,512,25,'#091314')
-    box(0,j*255,512,2,'#647578')
+  for(let y=0;y<2048;y+=128){
+    box(0,y,512,14,'#091112')
+    box(0,y,512,1,'#416560')
   }
-  for(const x of [1,46,384,503]){
-    box(x,0,6,1536,'#31403e')
-    box(x+2,0,2,1536,'#6d7975')
+  for(const x of [0,462]){
+    box(x,0,50,2048,'#070f12')
+    for(let i=0;i<5;i++)box(x+10*i,0,3,2048,'#294644')
   }
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
@@ -30,102 +35,164 @@ function facade(){
   return map
 }
 
-function towers(city){
-  const blocks=[],lights=[]
-  const build=(x,z,w,h,d)=>{
-    blocks.push([x,h/2,z,w,h,d])
-    for(let i=1;i<4;i++)blocks.push([x,h+i*.46,z,w*(1-i*.18),1,d*(1-i*.18)])
-    blocks.push([x,h+2.5,z,w*.075,2.4,d*.075])
-    lights.push([x,h+3.72,z,.05,.13,.05,0xff472a])
-    const color=Math.random()<.6?0xc0ff22:0xcdfff1
-    for(const s of [-1,1]){
-      lights.push([x+w*.46*s,h*.62,z+d*.5,w*.014,h*.69,.018,color])
-      lights.push([x+w*.501*s,h*.52,z+d*.34,.025,h*.81,.03,color])
+// The tower number stays lit when the interactive board fades out.
+function standby(board,i){
+  const {canvas,c,box,text}=panel(512,320)
+  box(0,0,512,320,'#031110')
+  for(let x=0;x<512;x+=17){
+    const y=Math.random()*450
+    for(let k=0;k<20;k++){
+      c.globalAlpha=(1-k/20)**2
+      text(Math.random()<.5?0:1,x,y-k*17,'#9ffa68',15)
     }
-    lights.push([x,h+.09,z+d*.5,w,.032,.026,color])
   }
-  // Keep the camera corridor and the building fronts free of other towers.
-  for(const side of [-1,1])for(let i=0;i<21;i++)for(let j=0;j<3;j++){
-    const z=10-i*7+Math.random()*2
-    if(j===0&&z < -40 && z > -116)continue
-    const x=side*(6.2+j*6+Math.random()*2)
-    build(x,z,2.5+Math.random()*3,5+Math.random()*(j?26:14),3.1+Math.random()*2.4)
+  c.globalAlpha=.87
+  c.shadowColor='#8dff35'
+  c.shadowBlur=16
+  c.lineWidth=3
+  c.font='bold 166px Arial'
+  c.strokeStyle='#daff92'
+  c.textAlign='center'
+  c.strokeText('0'+(i+1),256,220)
+  const map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
+  const screen=new T.Mesh(new T.PlaneGeometry(8,5.08),new T.MeshBasicMaterial({map}))
+  screen.position.copy(board.position)
+  screen.rotation.copy(board.rotation)
+  return screen
+}
+
+function towers(city,panels){
+  const blocks=[],trim=[]
+  const matrix=new T.Matrix4()
+  // Each building and all its fittings share one local coordinate system.
+  function tower(x,y,z,w,d,angle,sign=false){
+    const base=new T.Matrix4().makeRotationY(angle).setPosition(x,sign?y:0,z)
+    function part(dx,dy,dz,width,height,depth,color){
+      matrix.makeScale(width,height,depth).setPosition(dx,dy,dz).premultiply(base)
+      if(color)trim.push([matrix.clone(),new T.Color(color)])
+      else blocks.push([matrix.clone()])
+    }
+    const top=sign?4.15:y
+    const led=sign?0xbaff36:Math.random()<.55?0xa8e636:0xb7fff1
+    const dark=0x081314
+    const h=sign?36:top+36
+    part(0,top-h/2,-d/2,w,h,d)
+    // Stepped crown, fins and mast above the rooftop.
+    const crown=w*(sign?.38:.5+Math.random()*.95)
+    part(0,top+crown*.45,-d*.5,w*.67,crown*.9,d*.73,dark)
+    part(0,top+crown,-d*.5,w*.34,crown*.65,d*.43,0x0e1b1b)
+    for(let j=-4;j<=4;j++){
+      const k=crown*(1.4-.14*Math.abs(j))
+      part(j*w*.063,top+k*.5,-d*.133,w*.048,k,.06,0x112321)
+      part(j*w*.063,top+k*.5,-d*.133-.04,w*.05,k*1.05,.05,0x354740)
+      part(j*w*.063,top+k*.5,-d*.133+.04,.014,k,.02,j%2?0x719184:led)
+    }
+    part(0,top+1.42*crown,-d*.5,.078,crown*.94,.078,0x1f3531)
+    part(0,top+1.9*crown,-d*.5,.055,.11,.055,0xff5b3c)
+    for(const s of [-1,1]){
+      part(w*.285*s,top+crown*.45,-d*.135,w*.016,crown,.035,led)
+      part(w*.474*s,top-h*.54,0,w*.045,h*1.08,.11,dark)
+      part(w*.47*s,top-h*.43,.06,.024,h*.85,.012,led)
+      part(w*.5*s,top-h*.48,-d*.17,.05,h*.9,d*.075,dark)
+      part(w*.5*s,top-h*.42,-d*.17,.065,h*.81,.025,led)
+    }
+    for(let i=0;i<3;i++)part(0,top-.12*i,-d*.5,w+.12,.064,d+.1,i===1?0x506d61:dark)
+    if(sign){
+      part(0,0,.036,8.45,5.56,.14,0x071110)
+      for(const s of [-1,1]){
+        part(0,2.66*s,.15,8.28,.036,.045,0xc9ff44)
+        for(let i=0;i<12;i++)part(3.94-i*.18,2.89*s,0,.09,.06,.14,led)
+      }
+    }
   }
-  for(const side of [-1,1])for(const z of [-74,-103]){
-    build(side*6.5,z-3.1,8.5,15+Math.random()*7,6)
-    for(const y of [3.41,8.59])lights.push([side*6.5,y,z,8.1,.04,.1,0xbaff26])
-    for(const a of [-1,1])lights.push([side*6.5+4.03*a,6,z,.034,5.13,.1,0xbbff51])
+  for(const [i,board] of panels.entries()){
+    city.add(standby(board,i))
+    const {x,y,z}=board.position
+    tower(x,y,z-.16,9.22,5,board.rotation.y,true)
   }
-  const add=(instances,material)=>{
-    const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,instances.length)
-    const mat=new T.Matrix4()
-    instances.forEach(([x,y,z,w,h,d,color],i)=>{
-      mesh.setMatrixAt(i,mat.makeScale(w,h,d).setPosition(x,y,z))
-      if(color)mesh.setColorAt(i,new T.Color(color))
+  for(const s of [-1,1])for(let i=0;i<24;i++){
+    const z=19-i*6.8
+    const w=2+Math.random()*3
+    tower(s*(15+Math.random()*6),Math.random()*21-12,z,w,w*1.1,s*.18)
+    // Portrait cameras move all the way across to face each sign.
+    if(panels.some(b=>s*b.position.x>0&&z>b.position.z-10&&z<b.position.z+19))continue
+    tower(s*(7.5+Math.random()*3),Math.random()*11-10,z,w*.7,w,-s*.16)
+  }
+  for(const [list,material] of [[blocks,new T.MeshLambertMaterial({map:facade()})],[trim,new T.MeshBasicMaterial()]]){
+    const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,list.length)
+    list.forEach(([m,color],i)=>{
+      mesh.setMatrixAt(i,m)
+      if(color)mesh.setColorAt(i,color)
     })
     city.add(mesh)
   }
-  add(blocks,new T.MeshLambertMaterial({map:facade()}))
-  add(lights,new T.MeshBasicMaterial())
-  const light=new T.DirectionalLight(0xe4fffb,2.2)
+  const light=new T.DirectionalLight(0xe3ffeb,2.3)
   light.position.set(-5,4,8)
-  city.add(light,new T.AmbientLight(0x9dbbc0,.94))
+  city.add(light,new T.AmbientLight(0xb6e2e1,1.24))
 }
 
-function highway(city){
-  const floor=new Reflector(new T.PlaneGeometry(64,170),{textureWidth:640,textureHeight:380,color:0x252f30})
-  floor.rotation.x=-Math.PI/2
-  floor.position.z=-58
-  city.add(floor)
-  const rails=[],streaks=[]
-  for(const s of [-1,1]){
-    for(const x of [2.12,2.25,2.3])rails.push(s*x,.025,21,s*x,.025,-139)
-    for(let i=0;i<80;i++){
-      const x=s*(.6+Math.random()*1.5),z=17-Math.random()*160
-      streaks.push(x,.11,z,x,.11,z+Math.random()*3.5)
+// Luminous data lanes arc through the gaps between the towers.
+function dataLanes(city){
+  const {canvas,box,c,text}=panel(2048,512)
+  for(let row=0;row<16;row++){
+    const y=row*32
+    const color=row%3?'#caff5a':'#aaffff'
+    c.shadowColor=color
+    c.shadowBlur=10
+    if(row%4===1){
+      for(let i=0;i<128;i++)text(Math.random()<.5?0:1,i*16,y+24,color,23)
+    }else{
+      box(0,y,2048,2,color+'40')
+      for(let i=0;i<4;i++){
+        const x=Math.random()*1750
+        const line=c.createLinearGradient(x,0,x+230,0)
+        line.addColorStop(0,color+'00')
+        line.addColorStop(1,color)
+        box(x,y,230,2+Math.random()*3,line)
+      }
     }
   }
-  function lines(vertices,color){
-    const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-    const line=new T.LineSegments(geo,new T.LineBasicMaterial({color}))
-    city.add(line)
-    return line
+  const map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
+  map.wrapS=T.RepeatWrapping
+  map.repeat.x=8
+  map.anisotropy=8
+  const material=new T.MeshBasicMaterial({map,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+  material.forceSinglePass=true
+  for(const s of [-1,1]){
+    const shape=new T.PlaneGeometry(172,2.1,250,1)
+    const pos=shape.attributes.position
+    for(let i=0;i<pos.count;i++){
+      const z=-pos.getX(i)-63,t=pos.getY(i)
+      const bend=Math.sin(z*.23)
+      pos.setXYZ(i,s*(2.7+bend+t),-4.8+Math.sin(z*.26+s)+t*bend*.65,z)
+    }
+    city.add(new T.Mesh(shape,material))
   }
-  lines(rails,0xc9ff4c)
-  return lines(streaks,0xe5fff8)
-}
-
-function binaryRain(city){
-  const group=new T.Group()
-  city.add(group)
-  for(let bit=0;bit<2;bit++){
-    const digit=panel(64,80)
-    digit.text(bit,10,64,'#caff53',70)
-    const positions=[]
-    for(let i=0;i<1750;i++)positions.push((Math.random()-.5)*18,Math.random()*26,14-Math.random()*61)
-    const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(positions,3))
-    group.add(new T.Points(geo,new T.PointsMaterial({map:new T.CanvasTexture(digit.canvas),size:.24,transparent:true,depthWrite:false,blending:T.AdditiveBlending})))
-  }
-  return group
+  return map
 }
 
 export function binaryCity(sky,projects){
   const city=new T.Scene()
-  city.fog=new T.FogExp2(0x416369,.021)
+  city.fog=new T.FogExp2(0x3d6360,.021)
   city.background=sky
-  const tracks=highway(city),digits=binaryRain(city)
-  towers(city)
   const overlay=new CSS3DRenderer({element:document.querySelector('.work')})
   const signs=new T.Scene()
+  const spacing=28
   const panels=projects.links.map((a,i)=>{
     const board=new CSS3DObject(a)
-    board.position.set(i%2?6.5:-6.5,6,i<2?-73.96:-102.96)
+    const side=i%2?1:-1
+    board.position.set(side*6.1,[0,1.8,-.6,1.3][i],-24-i*spacing)
+    board.rotation.y=-side*.14
     board.scale.setScalar(.01)
     signs.add(board)
     return board
   })
-  // Mount every sign in reading order before filtering by the camera frustum.
+  towers(city,panels)
+  const lanes=dataLanes(city)
   let mounted=false,lastWidth,lastHeight
+  const blend=T.MathUtils.lerp
   return (renderer,camera,p,x,y,time)=>{
     if(innerWidth!==lastWidth||innerHeight!==lastHeight){
       lastWidth=innerWidth
@@ -135,46 +202,42 @@ export function binaryCity(sky,projects){
       sky.repeat.set(Math.min(1,1/k),Math.min(1,k))
       sky.offset.set((1-sky.repeat.x)*.5,(1-sky.repeat.y)*.5)
     }
-    const enter=smooth(p,44,55),rise=smooth(p,53,63)
-    const approach=smooth(p,66,72),next=smooth(p,79,83),leave=smooth(p,89,96)
-    const viewing=approach*(1-leave)
-    const mobile=camera.aspect<1.08
-    const pan=2*(smooth(p,74,77)-next+smooth(p,85,88))-1
-    const cross=smooth(p,79,80.1)*(1-smooth(p,82.25,83))
-    const offset=pan*(mobile?6.5:.35)*(1-cross)*(1-smooth(p,89,90.4))
-    const focus=projects.focus
-    const travel=13-39*enter-16*rise
-    const width=mobile?9.8:Math.max(24,11*camera.aspect)
-    const z= -74-29*next
-    const distance=width/(2*camera.aspect*Math.tan(Math.PI/6))
-    const height=10-7.6*enter+13*rise
+    const entry=smooth(p,45,52),approach=smooth(p,53,59),exit=smooth(p,86,95)
+    const viewing=approach*(1-exit)
+    let index=0,height=0
+    for(let i=1;i<stops.length;i++){
+      const t=smooth(p,stops[i-1]+1.55,stops[i]-1.55)
+      index+=t
+      height=blend(height,panels[i].position.y,t)
+    }
+    const mobile=camera.aspect<1.15
+    // Center the camera before passing each facade, including the last one.
+    const side=(-Math.cos(Math.PI*index))**3*(1-smooth(p,86,89))
+    const width=mobile?9.8:Math.max(18.6,10.8*camera.aspect)
+    const cx=blend(1.6*Math.sin(p*.27),side*(mobile?6.1:2.36),viewing)+x*.31
+    const cy=blend(12-entry*7.5,height+.14,approach)+exit*13+y*.22
+    const cz=blend(16-entry*11,-12-spacing*index,approach)-exit*25
     const anchor=panels[projects.selected].position
-    const blend=T.MathUtils.lerp
-    const cx=blend(Math.sin(.45*p)*1.4,offset,viewing)+x*.32
-    const cy=blend(height,6.15,approach)+leave*16+y*.2
-    const cz=blend(travel,z+Math.min(distance,22),approach)-leave*34
-    camera.position.set(blend(cx,anchor.x,focus),blend(cy,6,focus),blend(cz,anchor.z+4.4,focus))
-    camera.fov=blend(60+24*(1-enter),2*Math.atan(width/(2*Math.min(distance,22)*camera.aspect))*180/Math.PI,viewing)
+    const focus=projects.focus
+    camera.position.set(blend(cx,anchor.x,focus),blend(cy,anchor.y,focus),blend(cz,anchor.z+4.4,focus))
+    camera.fov=blend(65+17*(1-entry),2*Math.atan(width/(24*camera.aspect))*180/Math.PI,viewing)
     camera.updateProjectionMatrix()
-    camera.lookAt(camera.position.x+(1-viewing)*(Math.sin(p*.29)*1.2+x*.48),camera.position.y+(1-viewing)*(1.6-3*rise),camera.position.z-15)
-    camera.rotateZ(.085*Math.sin(p*.65)*(1-rise))
-    tracks.position.z=time*6%9
-    digits.position.y=-(time%6)
-    digits.visible=p<58
-    for(const sprite of digits.children)sprite.material.opacity=1-smooth(p,49,57)
+    camera.lookAt(camera.position.x+(1-viewing)*x,camera.position.y-(1-viewing)*2,camera.position.z-15)
+    camera.rotateZ(.042*Math.sin(p*.7)*(1-viewing)+.027*Math.sin(index*Math.PI))
+    lanes.offset.x=time*.42
     renderer.render(city,camera)
+    // Mount the links in reading order before hiding off-camera signs.
     if(!mounted){
       overlay.render(signs,camera)
       mounted=true
     }
-    if(p>68&&p<93){
+    if(p>=55&&p<92){
       panels.forEach((board,i)=>{
-        const distance=board.position.z-camera.position.z
-        board.visible=distance<-.1&&(!mobile||Math.abs(board.position.x-camera.position.x)<8)
+        const distance=camera.position.z-board.position.z
+        board.visible=distance>2&&distance<28
         const a=board.element
-        const parked=board.visible&&distance< -2&&distance> -26
-        a.inert=!parked
-        a.style.opacity=String(smooth(-distance,.2,3)*(1-smooth(-distance,24,33)))
+        a.inert=!board.visible||projects.index!==i
+        a.style.opacity=String(smooth(distance,2,7)*(1-smooth(distance,19,28)))
       })
       overlay.render(signs,camera)
     }

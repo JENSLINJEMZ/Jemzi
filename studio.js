@@ -4,6 +4,7 @@ import {panel,codeScreen,smooth} from './display.js'
 
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { alienware } from './alienware.js'
+import { cabinet } from './cabinet.js'
 import { figure } from './figure.js'
 
 const lime = 0xc1ff0a
@@ -24,7 +25,6 @@ export async function studio(screen,city) {
   weave.needsUpdate=true
   weave.wrapS=weave.wrapT=T.RepeatWrapping
   weave.repeat.set(5,4)
-  const cloth = new T.MeshStandardMaterial({color:0x080909,roughness:.93,side:T.DoubleSide,bumpMap:weave,bumpScale:.002})
   function add(parent,geo,material,x,y,z) {
     const obj=new T.Mesh(geo,material)
     obj.position.set(x,y,z)
@@ -42,7 +42,7 @@ export async function studio(screen,city) {
   }
   function cable(points,r=.016,material=black){
     const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)))
-    return add(room,new T.TubeGeometry(curve,30,r,material===cloth?24:7,false),material,0,0,0)
+    return add(room,new T.TubeGeometry(curve,30,r,r>.1?24:7,false),material,0,0,0)
   }
   city.wrapS=T.RepeatWrapping
   city.repeat.set(4,1)
@@ -87,30 +87,13 @@ export async function studio(screen,city) {
   const screenMap=texture(screen.canvas)
   screenMap.minFilter=T.LinearFilter
   screenMap.generateMipmaps=false
-  function monitor(x,y,z,w,h,angle,map,curve) {
-    const stand=new T.Group()
-    room.add(stand)
-    stand.position.set(x,y,z)
-    stand.rotation.y=angle
-    if(curve){
-      alienware(stand)
-      const surface=new T.PlaneGeometry(w,h,48,1)
-      const pos=surface.attributes.position
-      for(let i=0;i<pos.count;i++)pos.setZ(i,curve*pos.getX(i)**2)
-      add(stand,surface,new T.MeshBasicMaterial({map}),0,0,.002)
-      return
-    }
-    bar(stand,steel,0,-y/2,-.17,.19,y,.2,.035)
-    bar(stand,black,0,-y+.04,-.1,1.05,.08,.68,.035)
-    bar(stand,black,0,0,-.086,w+.09,h+.1,.16)
-    add(stand,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}),0,0,.002)
-    bar(stand,steel,0,0,-.16,w*.74,h*.73,.19,.09)
-    bar(stand,glow,0,0,-.26,w*.68,h*.66,.02,.009)
-    bar(stand,black,0,0,-.271,w*.68-.035,h*.66-.035,.02,.009)
-
-  }
-  monitor(0,1.26,0,3.2,1.371,0,screenMap,.049)
-  monitor(-2.29,1.24,.43,1.2,2.14,.52,texture(codeScreen()),0)
+  const main=new T.Group(),vertical=new T.Group()
+  room.add(main,vertical)
+  main.position.y=1.26
+  vertical.position.set(-2.68,1.26,.57)
+  vertical.rotation.y=.52
+  alienware(main,screenMap)
+  alienware(vertical,texture(codeScreen()),true)
   // Backlit keyboard with one instanced key mesh.
   bar(room,black,0,.045,1.16,1.7,.09,.58,.04)
   bar(room,glow,0,.093,1.16,1.64,.012,.54)
@@ -118,30 +101,17 @@ export async function studio(screen,city) {
   for(let i=0;i<80;i++)keys.setMatrixAt(i,new T.Matrix4().makeTranslation((i%16-7.5)*.102,.13,.95+Math.floor(i/16)*.105))
   room.add(keys)
   oval(black,1.24,.056,1.25,.16,.08,.25)
-  const pc=new T.Group()
-  room.add(pc)
-  bar(pc,black,2.82,.98,.08,.99,1.96,1.88,.05)
-  for(let i=0;i<3;i++){
-    const y=.39+i*.59
-    add(pc,new T.TorusGeometry(.258,.017,8,56),glow,2.82,y,1.04)
-    add(pc,new T.TorusGeometry(.22,.006,8,56),steel,2.82,y,1.04)
-    pc.add(oval(steel,2.82,y,1.04,.09,.09,.035))
-    for(let j=0;j<8;j++){
-      const a=j*Math.PI/4
-      bar(pc,black,2.82+.13*Math.cos(a),y+.13*Math.sin(a),1.044,.23,.09,.01).rotation.z=a+.4
-    }
-  }
-  pc.position.set(.17,-2.44,-.09)
-  const suit=[oval(cloth,0,.14,2.56,.82,.66,.415)]
+  const pc=cabinet(room)
+  pc.group.position.set(2.93,0,.23)
+  pc.group.rotation.y=-.23
+  const suit=[oval(black,0,.14,2.56,.82,.66,.415)]
   for(const sign of [-1,1]){
     const handX=sign>0?1.21:-.46
-    suit.push(cable([[.51*sign,.68,2.46],[.8*sign,.56,2.42],[.97*sign,.24,2.15],[handX,.23,1.6]],.212,cloth))
-    oval(cloth,handX,.23,1.6,.212,.215,.12)
-    oval(black,handX,.22,1.55,.188,.178,.13)
+    suit.push(cable([[.51*sign,.68,2.46],[.8*sign,.56,2.42],[.97*sign,.24,2.15],[handX,.23,1.6]],.212))
+    suit.push(oval(black,handX,.23,1.6,.212,.215,.12))
     suit.push(oval(black,handX,.205,1.39,.167,.099,.29))
     for(let i=-2;i<3;i++)suit.push(oval(black,handX+i*.062,.17,1.19+.025*i*i,.034,.04,.17))
   }
-  const avatar=await figure(room,suit)
   const seat=new T.Group()
   room.add(seat)
   bar(seat,black,0,.05,3.06,1.71,1.64,.27,.12).rotation.x=.15
@@ -152,9 +122,9 @@ export async function studio(screen,city) {
     bar(seat,glow,sign*.78,.04,3.2,.018,1.4,.01).rotation.x=.15
     bar(seat,black,sign*.93,-.23,2.47,.18,.12,.89,.06)
     bar(seat,steel,sign*.93,-.51,2.47,.09,.62,.1)
-    oval(cloth,.43*sign,-.56,1.96,.38,.29,.88)
-    oval(cloth,.43*sign,-1.39,1.36,.24,.86,.276)
-    oval(black,.43*sign,-2.23,1.08,.26,.19,.52)
+    suit.push(oval(black,.43*sign,-.56,1.96,.38,.29,.88))
+    suit.push(oval(black,.43*sign,-1.39,1.36,.24,.86,.276))
+    suit.push(oval(black,.43*sign,-2.23,1.08,.26,.19,.52))
   }
   for(let i=0;i<5;i++){
     const spoke=new T.Group()
@@ -164,15 +134,16 @@ export async function studio(screen,city) {
     bar(spoke,steel,0,-2.23,.55,.13,.08,1.1)
     bar(spoke,black,0,-2.355,1,.19,.19,.22,.075)
   }
+  const avatar=await figure(room,suit)
   // One continuous dolly rises over the panel, orbits the desk and follows the shoulder.
   const path=[
     [-.41,1.46,.54, 0,1.29,2.27],
     [-.33,2.56,.39, 0,1.3,2.28],
     [-.21,2.65,-1.03, 0,1.12,1.08],
-    [.08,1.52,-3.52, 0,1.05,-.24],
-    [2.44,1.94,-3.97, 0,.72,.41],
-    [5.64,2.84,.08, 0,.46,1.2],
-    [4.13,2.4,4.38, 0,1.03,1.45],
+    [.08,1.62,-4.21, 0,1.05,-.24],
+    [2.56,2.37,-4.85, 0,.87,.41],
+    [6.88,2.83,1.72, 1.2,1.02,1.1],
+    [4.32,2.62,5.39, 0,1.04,1.25],
     [1.54,1.92,4.3, 0,1.22,1.17],
     [.66,1.67,2.74, .15,1.31,.19],
     [.51,1.45,1.76, 0,1.26,0],
@@ -185,6 +156,7 @@ export async function studio(screen,city) {
     const home=1-smooth(p,0,6)
     const t=p<7?.3*smooth(p,0,7):.3+.7*smooth(p,7,25)
     if(screen.paint(p))screenMap.needsUpdate=true
+    pc.animate(time)
     avatar(p,x,y,time,renderer,pointer)
     glass.visible=p>.6&&p<21
     backdrop.material.color.setScalar(.029+.21*(1-home))
@@ -196,16 +168,16 @@ export async function studio(screen,city) {
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)
     const zoom=smooth(p,41.4,45.25)
-    const offset=narrow?read*(-.91+menu*.41+response*1.086):.176*zoom
+    const offset=narrow?read*(-1.092+menu*.492+response*1.303):.211*zoom
     point.x+=offset+x*.21*(1-t)
-    point.y+=y*.13*(1-t)-zoom*.165
+    point.y+=y*.13*(1-t)-zoom*.198
     aim.x+=offset
-    aim.y-=zoom*.165
+    aim.y-=zoom*.198
     point.z=T.MathUtils.lerp(point.z,.044,zoom)
     camera.position.copy(point)
     camera.lookAt(aim)
-    const width=narrow?1.46+menu*.28:3.62
-    const height=Math.max(2.01,width/camera.aspect)
+    const width=narrow?1.88+menu*.34:4.67
+    const height=Math.max(2.43,width/camera.aspect)
     const fov=2*Math.atan(height/(2*1.53))*180/Math.PI
     const portrait=camera.aspect<.81
     const opening=portrait?76:51

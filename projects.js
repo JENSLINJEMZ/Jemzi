@@ -31,14 +31,14 @@ function artwork(i) {
   return canvas
 }
 
+export const stops=[60,68,76,84]
+
 export function projectSigns(stop,seek){
   const links=Array.from(document.querySelectorAll('.work a'))
   const modal=document.querySelector('dialog')
   const district=document.querySelector('.district')
-  const stops=[73,78,84,88.5]
-  const state={links,focus:0,selected:0}
-  let index=0,opened=false
-  const mobile=()=>innerWidth/innerHeight<1.08
+  const state={links,focus:0,selected:0,index:0}
+  let opened=false
   const details=[
     'Form a team, pick a security challenge and track your position on the leaderboard. Sudo Society is my capture-the-flag competition platform.',
     'ScreenSYNC samples colors around the edges of a phone or desktop display and maps them to individual Bluetooth LEDs for ambient lighting.',
@@ -67,15 +67,14 @@ export function projectSigns(stop,seek){
   modal.onclick=e=>{if(e.target===modal&&!modal.matches(':hover'))modal.close()}
   modal.onclose=()=>{opened=false}
   function step(dir){
-    const count=mobile()?4:2
-    const next=(index+dir+count)%count
-    seek(stops[next*(mobile()?1:2)])
+    seek(stops[(state.index+dir+stops.length)%stops.length])
   }
   district.firstElementChild.onclick=()=>step(-1)
   district.lastElementChild.onclick=()=>step(1)
   state.update=(p,dt,still)=>{
-    index=mobile()?(p<75.5?0:p<81?1:p<86.5?2:3):Number(p>=81)
-    const label=mobile()?'0'+(index+1)+' / 04':index?'03 — 04':'01 — 02'
+    state.index=stops.findLastIndex(stop=>p>=stop-4)
+    if(state.index<0)state.index=0
+    const label='0'+(state.index+1)+' / 04'
     if(district.children[1].textContent!==label)district.children[1].textContent=label
     const target=Number(opened&&!still)
     state.focus+=(target-state.focus)*(1-Math.exp(-dt*6))

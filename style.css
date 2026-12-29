@@ -3,7 +3,7 @@
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 :root{--lime:#c0ff0c;--edge:5.35vw;--mono:'IBM Plex Mono',monospace;color-scheme:dark;--safe:clamp(22px,5vh,65px)}
 *{box-sizing:border-box}
-body{margin:0;font:500 16px 'Space Grotesk',Arial,sans-serif;color:#f6f7f4;background:#050605;height:1150vh;overscroll-behavior:none}
+body{margin:0;font:500 16px 'Space Grotesk',Arial,sans-serif;color:#f6f7f4;background:#050605;height:925vh;overscroll-behavior:none}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button{border:0;font:inherit;background:none;padding:0}
 a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offset:6px}
@@ -150,7 +150,7 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
   width:800px;height:508px;display:flex;align-items:start;flex-direction:column;
   justify-content:end;gap:20px;padding:40px 45px;
   border:3px solid #d7ff6a;box-shadow:inset 0 0 50px #c6ff1f33,0 0 40px #c1ff1f44;
-  background:repeating-linear-gradient(#0d1808c9 0 2px,#17240be0 2px 4px);
+  background:repeating-linear-gradient(#071307f8 0 2px,#17240bf8 2px 4px);
   color:#faffef;transition:background-color .22s,box-shadow .22s;
 }
 .immersive .work a:hover,.immersive .work a:focus-visible{
@@ -175,6 +175,8 @@ dialog .close{position:absolute;right:8px;top:8px}
 dialog h2{font-size:clamp(38px,7vw,66px);letter-spacing:-.05em;margin:28px 0}
 dialog p{line-height:1.65;font-size:clamp(16px,1.3vw,21px)}
 @media(prefers-reduced-motion:no-preference){
+ .immersive .work canvas{animation:float 3.6s ease-in-out infinite alternate}
+ @keyframes float{from{translate:0 -7px}to{translate:0 7px}}
  dialog[open],dialog[open]::backdrop{animation:reveal .5s ease-out both}
  @keyframes reveal{0%,28%{opacity:0}100%{opacity:1}}
 }
