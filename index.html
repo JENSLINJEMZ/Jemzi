@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050605">
+  <meta name="description" content="Explore the workstation and projects of Jenslin S, an ethical hacker and full stack developer.">
+  <title>Jenslin Jemz — Ethical Hacker &amp; Full Stack Developer</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="preload" href="/figure.bin" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1a11.25 11.25 0 0 0-3.56 21.92c.56.11.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.64 1.22 3.28.94.1-.73.39-1.23.71-1.51-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.11-.28-.5-1.43.11-2.98 0 0 .95-.31 3.1 1.15a10.6 10.6 0 0 1 5.64 0c2.15-1.46 3.09-1.15 3.09-1.15.62 1.55.23 2.7.12 2.98a4.37 4.37 0 0 1 1.16 3.03c0 4.33-2.64 5.27-5.15 5.55.41.35.77 1.03.77 2.08v3.11c0 .3.21.66.78.54A11.25 11.25 0 0 0 12 1Z"/></symbol>
+</svg>
+<div id="stage" aria-hidden="true">
+  <div id="world"></div>
+  <div id="cover"><img alt=""></div>
+  <canvas id="weather"></canvas>
+  <div id="shade"></div>
+</div>
+<header>
+  <a class="brand" href="#home" aria-label="Jemz home"><img src="/mark.svg" alt="">JEMZ</a>
+  <nav aria-label="Main"><a href="#home" aria-current="page">Home</a><a href="#about">About</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav>
+  <a class="git" href="https://github.com/JENSLINJEMZ" target="_blank" rel="noopener" aria-label="GitHub profile"><svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#external"/></svg></a>
+</header>
+<main>
+  <section id="home">
+    <div class="status mono"><i></i>System online</div>
+    <h1 aria-label="Jenslin Jemz">
+      <svg viewBox="0 0 604 191" role="img" aria-label="Jenslin Jemz">
+        <defs>
+          <path id="j" d="M45 0H70V72L54 88H15L0 73V51H25V65H45Z"/>
+          <path id="e" d="M0 0H77L70 20H25V34H68V53H25V68H77L70 88H0Z"/>
+          <path id="n" d="M0 88V0H25L61 47V0H85V88H61L24 40V88Z"/>
+          <path id="s" d="M16 0H82L75 20H26V32H67L81 45V73L66 88H0L7 68H55V55H14L0 42V15Z"/>
+          <g id="surname"><use href="#j"/><use href="#e" x="79"/><path d="M164 88V0H196L217 43L239 0H270V88H245V36L224 78H209L188 36V88Z"/><path d="M280 0H364V20L318 67H364L357 88H278V68L324 21H273Z"/></g>
+        </defs>
+        <g fill="currentColor" transform="translate(9 1) skewX(-5)">
+          <use href="#j"/><use href="#e" x="79"/><use href="#n" x="164"/><use href="#s" x="258"/>
+          <path d="M348 0H373V66H419L411 88H348ZM427 0H452V88H427Z"/><use href="#n" x="463"/>
+          <g transform="translate(0 101)" class="lime"><use href="#surname"/><path class="caret" d="M378 70h51v18h-51z"/></g>
+        </g>
+      </svg>
+    </h1>
+    <p class="role">Ethical Hacker <b>//</b> Full Stack Developer</p>
+    <a class="primary" href="#projects">View projects <svg><use href="#external"/></svg></a>
+  </section>
+  <section id="lab" inert aria-label="Workstation">
+    <div id="fallback"></div>
+    <div class="scene-label mono" role="status"></div>
+  </section>
+  <section id="about" inert>
+    <div class="eyebrow mono">01 &nbsp; / &nbsp; About me</div>
+    <h2>Jenslin S<span>.</span></h2>
+    <p>I’m an engineering student, ethical hacker and full stack developer. I spend my time solving CTF challenges and building tools that connect software with the world around me.</p>
+    <p>That’s taken me from browser-based voice chat to syncing the lights in a room with the colors on a screen.</p>
+    <a class="primary" href="#projects">Explore my work <svg><use href="#external"/></svg></a>
+  </section>
+  <section id="projects" inert>
+    <div class="eyebrow mono">02 &nbsp; / &nbsp; Projects</div>
+    <h2>Selected work<span>.</span></h2>
+    <div class="work">
+      <a href="https://github.com/JENSLINJEMZ/sudo_society_beta"><strong>Sudo Society</strong><span>A team CTF platform with challenges and leaderboards.</span><small>PHP / MySQL</small><svg><use href="#external"/></svg></a>
+      <a href="https://github.com/JENSLINJEMZ/ScreenSYNC"><strong>ScreenSYNC</strong><span>Ambient lights that follow the colors on your screen.</span><small>Python / BLE</small><svg><use href="#external"/></svg></a>
+      <a href="https://github.com/JENSLINJEMZ/Nabula"><strong>Nebula</strong><span>Group chat with threaded conversations and voice rooms.</span><small>React / WebRTC</small><svg><use href="#external"/></svg></a>
+      <a href="https://github.com/JENSLINJEMZ/Orbix"><strong>ORBits</strong><span>A desktop companion that sees your screen and talks back.</span><small>Python / Gemini</small><svg><use href="#external"/></svg></a>
+    </div>
+    <div class="district mono">
+      <button aria-label="Previous project">←</button>
+      <span></span>
+      <button aria-label="Next project">→</button>
+    </div>
+  </section>
+  <section id="contact" inert>
+    <div class="eyebrow mono">03 &nbsp; / &nbsp; Contact</div>
+    <h2>Let’s talk<span>.</span></h2>
+    <a class="mail" href="mailto:jenslinjemz123@gmail.com">jenslinjemz123@gmail.com <svg><use href="#external"/></svg></a>
+    <div class="links"><a href="https://github.com/JENSLINJEMZ">GitHub</a><a href="https://www.linkedin.com/in/jenslin-s">LinkedIn</a><a href="https://medium.com/@Jenslinjemz">Medium</a></div>
+  </section>
+</main>
+<dialog aria-labelledby="project-title">
+  <button type="button" class="close" aria-label="Return to the city">×</button>
+  <div class="eyebrow mono"></div>
+  <h2 id="project-title"></h2>
+  <p></p>
+  <a class="primary" target="_blank" rel="noopener">View repository <svg><use href="#external"/></svg></a>
+</dialog>
+<footer>
+  <button class="scroll mono"><span><i></i></span><span>Scroll to explore</span></button>
+  <button class="tour mono" aria-pressed="false"><i></i><span>Play tour</span></button>
+  <div class="meter mono"><strong>01</strong><div></div>05</div>
+</footer>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

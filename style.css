@@ -1,0 +1,192 @@
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+:root{--lime:#c0ff0c;--edge:5.35vw;--mono:'IBM Plex Mono',monospace;color-scheme:dark;--safe:clamp(22px,5vh,65px)}
+*{box-sizing:border-box}
+body{margin:0;font:500 16px 'Space Grotesk',Arial,sans-serif;color:#f6f7f4;background:#050605;height:1150vh;overscroll-behavior:none}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+button{border:0;font:inherit;background:none;padding:0}
+a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offset:6px}
+a,button,svg{transition:color .2s,background-color .2s,border-color .2s,transform .25s}
+svg{width:1.28em;height:1.28em}
+a:hover,button:hover,h2 span,.lime,.eyebrow,.meter strong{color:var(--lime)}
+.lime{fill:currentColor}
+.mono,small,.primary{font:500 clamp(11px,.85vw,16px) var(--mono);text-transform:uppercase;letter-spacing:.12em}
+#stage,#world,#cover,#weather,#shade,#cover img,#world>canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#stage{overflow:hidden;background:#020402 url(/window.webp) center/cover}
+#cover{background:#050605}
+.immersive #cover img{display:none}
+.immersive #cover{background:radial-gradient(ellipse 32% 55% at 72% 53%,#baff0012,transparent),linear-gradient(90deg,#020302 4%,#02030275 40%,transparent 65%)}
+.immersive #cover:after{background:linear-gradient(0deg,#020302d9,transparent 18%)}
+@media(max-aspect-ratio:4/5){
+ .immersive #cover:after{background:linear-gradient(0deg,#020302 38%,transparent 62%)}
+ .immersive #cover{background:radial-gradient(ellipse 63% 33% at 50% 30%,#baff0012,transparent)}
+}
+#cover img{object-fit:cover;object-position:58% center}
+@media(min-aspect-ratio:5/4) and (min-width:701px){
+ #cover img{left:9.5vw;object-position:25% center}
+}
+#cover:after,#stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#020302c9,rgba(2,3,2,.64) 25%,transparent 49%)}
+#stage:after{background:linear-gradient(180deg,#010302ba,transparent 19%,transparent 74%,#010201db);position:fixed}
+#shade{background:linear-gradient(90deg,#030502fa,#030502ce 42%,#0406031a);opacity:0}
+header,footer,nav,.git,.brand,.primary,.status,.scroll,.tour,.meter,.links,.mail,.eyebrow{display:flex;align-items:center}
+header,footer{position:fixed;left:var(--edge);right:var(--edge);justify-content:space-between;z-index:4}
+header{top:max(3.8vh,16px)}
+.brand{font:italic 950 clamp(18px,1.52vw,30px) Arial,sans-serif;letter-spacing:-.055em;gap:.42em}
+.brand img{width:2.2em}
+nav,.tour{position:absolute;left:50%;translate:-50%}
+nav{gap:clamp(24px,3.1vw,70px);font-size:clamp(14px,1.05vw,20px)}
+nav a{position:relative;padding:12px 0;text-shadow:0 1px 8px #000}
+nav [aria-current]{color:var(--lime)}
+nav [aria-current]:before{content:'';width:5px;height:5px;position:absolute;left:-13px;top:calc(50% - 2px);background:currentColor;box-shadow:0 0 10px #b6ff00a6}
+.git{gap:.66em;border:1px solid #ffffff70;background:#0a0d09ad;border-radius:6px;padding:.76em 1.15em;font-size:clamp(14px,1vw,20px)}
+.git:hover{border-color:var(--lime)}
+.git svg:last-child{width:1em;color:var(--lime)}
+section{position:fixed;left:calc(var(--edge) + 1.3vw);top:50%;translate:0 -50%;width:87vw;opacity:0;visibility:hidden;will-change:transform,opacity}
+#home{top:50.8%;width:max-content;opacity:1;visibility:visible}
+.status{color:var(--lime);gap:13px;letter-spacing:.17em}
+.status i{width:7px;height:7px;border-radius:100%;background:currentColor;box-shadow:0 0 12px #c0ff0c;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 14px 3px #c0ff0c70}}
+h1{margin:clamp(22px,3.6vh,58px) 0 0 -.45vw;line-height:0}
+h1 svg{width:min(43.4vw,85vh);height:auto;overflow:visible}
+.caret{animation:blink 1.4s steps(1) infinite}
+@keyframes blink{75%{opacity:.14}}
+.role{display:flex;align-items:center;gap:.66em;font-size:clamp(16px,1.52vw,35px);letter-spacing:-.025em;margin:3vh 0 0}
+.role b{color:var(--lime);letter-spacing:-.08em;font:700 .95em var(--mono)}
+.primary{background:var(--lime);color:#0a0c07;width:max-content;padding:1.23em 1.65em;clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);gap:2em;margin-top:5.1vh;font-weight:bold;letter-spacing:.07em;font-size:clamp(12px,.94vw,20px)}
+.primary:hover{background:#fff;color:#000}
+.primary:hover svg,.mail:hover svg,.work a:hover svg{transform:translate(3px,-3px)}
+footer{bottom:var(--safe)}
+.scroll,.tour{gap:14px;min-height:44px;font-size:clamp(10px,.78vw,15px)}
+.scroll span:first-child{width:19px;height:29px;border:1.6px solid var(--lime);border-radius:10px;display:grid;justify-content:center;padding-top:5px}
+.scroll i{width:3px;height:6px;background:var(--lime);border-radius:5px;animation:wheel 1.9s infinite}
+@keyframes wheel{0%,12%{opacity:0}30%{opacity:1}90%,100%{transform:translateY(9px);opacity:0}}
+.tour i{border:1px solid #ffffff85;border-radius:100%;width:34px;height:34px;display:grid;place-items:center}
+.tour:hover i{border-color:currentColor}
+.tour i:after{content:'';margin-left:3px;border:5px solid transparent;border-right:0;border-left:8px solid var(--lime)}
+.tour[aria-pressed=true] i:after{border:solid var(--lime);border-width:0 3px;width:3px;height:11px;margin:0}
+.meter{gap:14px;color:#b0b4ac;letter-spacing:.04em;font-size:clamp(12px,.88vw,18px)}
+.meter div{display:flex;align-items:center}
+.meter button{width:clamp(17px,1.9vw,42px);height:44px;display:grid;align-items:center}
+.meter button:after{content:"";height:3px;margin:0 2px;background:#ffffff50}
+.meter button:hover:after,.meter button[aria-current]:after{background:var(--lime)}
+#lab{inset:0;translate:none;width:100%;pointer-events:none}
+.scene-label{position:absolute;bottom:15%;left:50%;translate:-50%;color:var(--lime);white-space:nowrap;text-shadow:0 1px 7px black;background:#050805cc;padding:8px 14px}
+#fallback{position:absolute;inset:0;display:grid;place-items:center}
+#fallback canvas{width:min(96vw,163vh);box-shadow:0 0 46px #baff1933}
+.eyebrow{gap:15px}
+.eyebrow:before{content:"";width:32px;height:2px;background:currentColor}
+h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-height:1.04;margin:2.7vh 0 4vh}
+#about p{font-size:clamp(16px,1.45vw,32px);max-width:28em;line-height:1.57;color:#ddd}
+.work{background:#050805b8;backdrop-filter:blur(8px)}
+.work a{padding:clamp(15px,2.9vh,42px) 1.2vw;border-top:1px solid #ffffff36;display:grid;align-items:center;grid-template-columns:25% 1fr 19% 30px;gap:2%}
+.work a:last-child{border-bottom:1px solid #ffffff36}
+.work a:hover{background:#beff0c11}
+.work strong{font-size:clamp(20px,2.25vw,48px);letter-spacing:-.04em}
+.work a span{font-size:clamp(14px,1.12vw,28px);color:#d1d6cd}
+.work small{color:var(--lime);text-align:right;letter-spacing:.03em}
+.mail{gap:.75em;width:max-content;font-size:clamp(18px,2.35vw,55px);border-bottom:1px solid var(--lime);padding-bottom:10px}
+.mail svg,.work svg{color:var(--lime)}
+.links{gap:28px;margin-top:6vh;font-size:clamp(16px,1.3vw,26px)}
+@media(max-aspect-ratio: 5/4){
+ #cover:after{background:linear-gradient(90deg,#010201e8,transparent 70%)}
+ h1 svg{width:54vw}
+}
+@media(max-aspect-ratio: 4/5),(max-width:700px){
+ :root{--edge:6vw;--safe:3.5svh}
+ #cover img{height:73%;object-position:71% 40%}
+ #cover:after{background:linear-gradient(0deg,#040504 27%,transparent 63%),linear-gradient(90deg,#0006,transparent)}
+ header{top:2.4svh}
+ .brand{font-size:16px}
+ .brand img{width:35px}
+ .git{padding:8px;border:none;background:#050605a0}
+ .git span,.git svg:last-child{display:none}
+ nav{left:auto;right:46px;translate:0;gap:4vw;font-size:13px}
+ nav a:first-child{display:none}
+ nav [aria-current]:before{display:none}
+ #home{top:auto;bottom:16svh;translate:0;width:88vw}
+ h1{margin:2.6svh 0 0 -1vw}
+ h1 svg{width:min(90vw,46svh)}
+ .role{margin-top:2svh;font-size:clamp(14px,4.1vw,23px);gap:.45em}
+ .primary{margin-top:3.6svh;padding:1.08em 1.4em}
+ .tour{position:static;translate:none}
+ .meter{display:none}
+ .mono{font-size:10px}
+ .scroll,.tour{gap:10px}
+ #shade{background:linear-gradient(#030502cc,#030502bb)}
+ .work a{grid-template-columns:1fr auto 21px;gap:6px 10px;padding:1.8svh 5px}
+ .work strong{font-size:clamp(17px,5.1vw,26px)}
+ .work a span{grid-area:2/1/3/4;font-size:13px}
+ .work small{font-size:10px}
+ #about p{font-size:clamp(14px,2.1svh,22px)}
+ h2{margin:2svh 0 3svh;font-size:min(11vw,8svh)}
+ .scene-label{bottom:19%;font-size:9px}
+}
+@media(max-width:360px){
+ .brand{font-size:0}
+ nav{right:40px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #home{bottom:auto;top:50%;translate:0 -50%}
+ #cover img{height:100%;object-position:45% center}
+ #cover:after{background:linear-gradient(90deg,#030503e6,transparent 70%)}
+ header{top:7px}footer{bottom:6px}.git{padding:6px}
+ h1 svg{width:70vh}h1{margin-top:12px}.primary{margin-top:14px;padding:9px 14px}
+ .role{font-size:14px;margin-top:9px}
+ h2{font-size:9vh;margin:2vh 0}.work a{padding:2.4vh 1vw}
+ .work a span,.eyebrow{display:none}.work a{grid-template-columns:1fr auto 32px}
+ #about p{font-size:14px;max-width:75vw;margin:7px 0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.work canvas,.district{display:none}
+.immersive #projects{inset:0;translate:none;width:100%;pointer-events:none}
+.immersive #projects>.eyebrow{display:none}
+.immersive #projects>h2{
+  font-size:clamp(25px,4.7vh,62px);text-align:center;
+  position:absolute;top:13%;left:0;right:0;margin:0;text-shadow:0 2px 22px #000
+}
+.immersive .work{background:none;backdrop-filter:none}
+.immersive .work a{
+  width:800px;height:508px;display:flex;align-items:start;flex-direction:column;
+  justify-content:end;gap:20px;padding:40px 45px;
+  border:3px solid #d7ff6a;box-shadow:inset 0 0 50px #c6ff1f33,0 0 40px #c1ff1f44;
+  background:repeating-linear-gradient(#0d1808c9 0 2px,#17240be0 2px 4px);
+  color:#faffef;transition:background-color .22s,box-shadow .22s;
+}
+.immersive .work a:hover,.immersive .work a:focus-visible{
+  background-color:#578b23;box-shadow:0 0 62px #bcff1088,inset 0 0 100px #b1ff3844;
+}
+.immersive .work a:before{content:'PROJECT / ' attr(data-number);position:absolute;top:49px;font:500 23px var(--mono);color:var(--lime);letter-spacing:3px}
+.immersive .work strong{font-size:72px;line-height:1.1}
+.immersive .work a span{display:block;font-size:30px;line-height:1.28;max-width:460px;color:#e4efdf}
+.immersive .work small{font-size:23px;letter-spacing:2px}
+.immersive .work svg{width:47px;height:47px;position:absolute;top:39px;right:36px}
+.immersive .work canvas{pointer-events:none;display:block;position:absolute;right:2px;bottom:66px;width:333px;transition:transform .65s}
+.immersive .work a:hover canvas{transform:rotate(12deg) scale(1.06)}
+.immersive .district{
+  display:flex;position:absolute;bottom:14vh;left:50%;translate:-50%;align-items:center;
+  gap:1.4em;pointer-events:auto;background:#070c0ddb;font-size:13px
+}
+.district button,.close{font-size:23px;color:var(--lime);width:46px;height:46px}
+.district button:hover,.close:hover{color:black;background:var(--lime)}
+dialog{width:min(90vw,600px);padding:clamp(28px,4vw,54px);border:1px solid #beff44;background:#090f0fef;color:white}
+dialog::backdrop{background:#020405aa;backdrop-filter:blur(9px)}
+dialog .close{position:absolute;right:8px;top:8px}
+dialog h2{font-size:clamp(38px,7vw,66px);letter-spacing:-.05em;margin:28px 0}
+dialog p{line-height:1.65;font-size:clamp(16px,1.3vw,21px)}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open],dialog[open]::backdrop{animation:reveal .5s ease-out both}
+ @keyframes reveal{0%,28%{opacity:0}100%{opacity:1}}
+}
+body:has(dialog[open]){overflow:hidden}
+@media(max-aspect-ratio: 1/1){
+ .immersive .district{bottom:20vh}
+ .immersive #projects>h2{top:18vh;font-size:clamp(26px,7.5vw,48px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .immersive .district{bottom:7px;left:auto;right:0;translate:0;z-index:6}
+ .immersive #projects>h2{display:none}
+ body.immersive:has(#projects:not([inert])) footer .meter{display:none}
+ body.immersive:has(#projects:not([inert])) footer{right:170px}
+ body.immersive:has(#projects:not([inert])) .tour{left:65%}
+}

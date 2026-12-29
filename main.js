@@ -1,0 +1,197 @@
+import {desktop,ramp,smooth} from './display.js'
+
+import {projectSigns} from './projects.js'
+
+const $=selector=>document.querySelector(selector)
+const sections=Array.from(document.querySelectorAll('main section'))
+const points=[0,15,62,73,100]
+const nav=Array.from(document.querySelectorAll('nav a'))
+const cover=$('#cover'), shade=$('#shade'), world=$('#world')
+const tour=$('.tour'), scrollButton=$('.scroll')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const weather=$('#weather'), ctx=weather.getContext('2d')
+const drops=Array.from({length:160},()=>[Math.random(),Math.random(),Math.random()])
+const meter=sections.map((section,i)=>{
+  const button=document.createElement('button')
+  button.ariaLabel=['Home','Workstation','About','Projects','Contact'][i]
+  button.onclick=()=>travel(points[i])
+  $('.meter div').append(button)
+  return button
+})
+const screen=desktop()
+const projects=projectSigns(stop,travel)
+let draw, dirty=true
+const pointer={x:0,y:0,active:0}
+let hovering=false
+function fallback(){
+  $('#cover img').src='./studio.webp'
+  document.body.classList.remove('immersive')
+  const work=$('.work')
+  work.removeAttribute('style')
+  for(const a of projects.links){
+    a.removeAttribute('style')
+    a.inert=false
+  }
+  work.replaceChildren(...projects.links)
+  world.replaceChildren()
+  $('#fallback').append(screen.canvas)
+  draw=p=>screen.paint(p)
+  dirty=true
+}
+const context=document.createElement('canvas').getContext('webgl2',{antialias:true})
+if(context){
+  context.canvas.addEventListener('webglcontextlost',fallback)
+  import('./world.js').then(async ({createWorld})=>{
+    draw=await createWorld(world,screen,context,projects)
+    document.body.classList.add('immersive')
+    dirty=true
+  }).catch(error=>{console.warn('Using canvas mode',error);fallback()})
+}else fallback()
+
+const extent=()=>document.body.offsetHeight-innerHeight
+const progress=()=>scrollY/extent()*100
+const seek=p=>window.scrollTo(0,p*extent()/100)
+let playing=false,current=-1,p=progress(),prev=performance.now(),jump
+let mx=0,my=0,x=0,y=0
+function stop(){
+  playing=false
+  jump=null
+  tour.ariaPressed='false'
+  tour.lastElementChild.textContent='Play tour'
+}
+function travel(end){
+  stop()
+  if(reduced.matches){seek(end);return}
+  jump={start:p,end,t:performance.now(),duration:Math.min(1850,500+Math.abs(p-end)*18)}
+}
+for(const link of document.querySelectorAll('a[href^="#"]')){
+  link.onclick=e=>{
+    e.preventDefault()
+    travel(points[sections.indexOf($(link.hash))])
+  }
+}
+scrollButton.onclick=()=>travel(points[(current+1)%5])
+tour.onclick=()=>{
+  if(playing)return stop()
+  if(p>=99){seek(0);p=0}
+  jump=null
+  playing=true
+  tour.ariaPressed='true'
+  tour.lastElementChild.textContent='Pause tour'
+}
+for(const type of ['wheel','touchstart','keydown','pointerdown']){
+  addEventListener(type,e=>{
+    if(e.target.closest?.('.tour')&&(type!=='keydown'||[' ','Enter'].includes(e.key)))return
+    if(type!=='keydown'||['ArrowUp','ArrowDown','PageUp','PageDown','End','Home',' ','Escape'].includes(e.key))stop()
+  },{passive:true})
+}
+addEventListener('pointermove',e=>{
+  hovering=true
+  if(e.isPrimary){
+    mx=e.clientX/innerWidth-.5
+    my=e.clientY/innerHeight-.5
+  }
+})
+document.addEventListener('pointerleave',()=>hovering=false)
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hovering=false})
+addEventListener('resize',()=>{dirty=true})
+document.fonts.ready.then(()=>dirty=true)
+function chapter(i){
+  current=i
+  sections.forEach((s,j)=>{
+    s.inert=j!==i
+    if(j===i)meter[j].setAttribute('aria-current','step')
+    else meter[j].removeAttribute('aria-current')
+  })
+  nav.forEach(a=>{
+    if(a.hash==='#'+sections[i===1?0:i].id)a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  })
+  $('.meter strong').textContent='0'+(i+1)
+  scrollButton.lastElementChild.textContent=['Scroll to explore','Skip to about','Next projects','Get in touch','Back to top'][i]
+}
+function atmosphere(t,intro,portal){
+  if(weather.width!==innerWidth||weather.height!==innerHeight){
+    weather.width=innerWidth
+    weather.height=innerHeight
+  }
+  ctx.clearRect(0,0,innerWidth,innerHeight)
+  for(const [a,b,k] of drops){
+    if(intro){
+      ctx.fillStyle='rgba(221,255,151,'+(.04+k*.19)+')'
+      const xx=(innerWidth<700?a:.5+.5*a)*innerWidth
+      ctx.fillRect(xx,((b+t*(k+.22)*.55)%1)*innerHeight*.32,1,k*16)
+    }else{
+      const depth=(k+portal*.92)%1
+      ctx.fillStyle='rgba(186,255,76,'+depth+')'
+      ctx.font=(9+depth**4*62)+'px monospace'
+      const scale=.2+depth**3*2.4
+      ctx.fillText(k>.5?'1':'0',(.5+(a-.5)*scale)*innerWidth,(.5+(b-.5)*scale)*innerHeight)
+    }
+  }
+}
+function frame(now){
+  requestAnimationFrame(frame)
+  const dt=Math.min((now-prev)*.001,.16)
+  prev=now
+  const still=reduced.matches&&!playing
+  if(playing&&!draw)return
+  if(playing){
+    p=Math.min(100,p+dt*(p>57?1.52:p>27&&p<40?1.65:2.8))
+    seek(p)
+    if(p===100)stop()
+  }else if(jump){
+    const t=ramp(now,jump.t,jump.t+jump.duration)
+    p=jump.start+(jump.end-jump.start)*smooth(t,0,1)
+    seek(p)
+    if(t===1)jump=null
+  }else{
+    const diff=progress()-p
+    if(still||Math.abs(diff)<.012){
+      if(!diff&&!dirty&&(still||p>=26&&p<45))return
+      p=progress()
+    }else p+=diff*(1-Math.exp(-dt*10))
+  }
+  dirty=false
+  const time=still?0:now*.001
+  x=still?0:x+(mx-x)*(1-Math.exp(-dt*6))
+  y=still?0:y+(my-y)*(1-Math.exp(-dt*6))
+  pointer.active+=((hovering&&!still?1:0)-pointer.active)*(1-Math.exp(-dt*9))
+  pointer.x=mx
+  pointer.y=my
+  projects.update(p,dt,still)
+  const i=p<4?0:p<57?1:p<70?2:p<92?3:4
+  if(i!==current)chapter(i)
+  const alpha=[
+    1-smooth(p,0,3.9),
+    smooth(p,4,7)*(1-smooth(p,43,46)),
+    smooth(p,56,60)*(1-smooth(p,67,71)),
+    smooth(p,69,72)*(1-smooth(p,89,92)),
+    smooth(p,92,96)
+  ]
+  sections.forEach((s,j)=>{
+    const a=alpha[j]
+    s.style.visibility=a>0?'visible':'hidden'
+    if(!a)return
+    s.style.opacity=a
+    const shift=(1-a)*(p>points[j]?-42:42)
+    s.style.transform=(!still&&j!==1)?'translateY('+shift+'px)':'none'
+  })
+  const intro=1-smooth(p,0,6)
+  cover.style.opacity=intro
+  if(intro>0){
+    cover.style.transform=still?'none':'scale('+(1.019+(1-intro)*.15)+') translate('+(-x*.9)+'%,'+(-y*.85)+'%)'
+  }
+  const portal=smooth(p,42,45)*(1-smooth(p,45,50))
+  if(!still&&(intro||portal))atmosphere(time,intro,ramp(p,42,50))
+  weather.style.opacity=still?0:intro+portal
+  const flash=still?0:smooth(p,43,45)*(1-smooth(p,45,47))
+  shade.style.backgroundColor=flash?'#030508':''
+  shade.style.opacity=Math.max(flash,alpha[2],alpha[3]*(document.body.classList.contains('immersive')?0:.8),alpha[4])
+  const scene=still?(p<4?0:p<25?15:p<45?Math.min(p,40):p<70?60:p<75.5?73:p<81?78:p<86.5?84:p<92?88.5:100):p
+  if(draw)draw(scene,x,y,time,pointer)
+  const label=p<25?'01   /   Workstation':p<31?'02   /   Proxy':p<39?'03   /   Repeater':''
+  if($('.scene-label').textContent!==label)$('.scene-label').textContent=label
+  $('.scene-label').hidden=!label
+}
+requestAnimationFrame(frame)

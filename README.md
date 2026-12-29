@@ -1,0 +1,41 @@
+# Jenslin Jemz
+
+Move the pointer across the particle portrait. Scroll or choose **Play tour** to travel over the monitor, around the workstation, through a simulated desktop, and down a street of interactive project signs. Use the arrows to visit the next signs, open one to see the project, and press Escape to return. Scrolling or pressing Escape interrupts playback.
+
+## Run locally
+
+Use Node.js 24 and npm. Run `npm ci` once and `npm run dev` to start Vite. Run `npm test` for a production build and a browser smoke test with installed Chrome. Run `npm run preview` to check the build. Serve the contents of `dist/` from a static HTTP host.
+
+## Content
+
+The cover uses the GitHub handle as a display name. The About section and contact links use the [public profile README](https://github.com/JENSLINJEMZ/JENSLINJEMZ/blob/main/README.md). The English project descriptions summarize [Sudo Society](https://github.com/JENSLINJEMZ/sudo_society_beta), [ScreenSYNC](https://github.com/JENSLINJEMZ/ScreenSYNC), [Nebula](https://github.com/JENSLINJEMZ/Nabula) and [ORBits](https://github.com/JENSLINJEMZ/Orbix). Edit the copy and links in `index.html`. They are a snapshot and do not require a GitHub token.
+
+The interactive figure is a stylized stand-in for Jenslin. Its surface in `public/figure.bin` was resampled and reshaped from [Infinite, 3D Head Scan](https://threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb) by Lee Perry-Smith / Infinite-Realities under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Attribution travels with the build in `THIRD-PARTY.txt`. The skyline, loft window and fallback illustration are original AI-generated artwork.
+
+The workstation uses a virtual 34-inch ultrawide and a portrait 24-inch display. All desktop activity is drawn locally in `display.js`. No real interception, database access, or network testing takes place. The camera in `studio.js` moves continuously from the portrait to the display. `city.js` projects the HTML links onto the buildings with the same perspective as the WebGL camera. The original project copy and URLs are in `index.html`, with expanded descriptions in `projects.js`.
+
+Without WebGL2, the site keeps the canvas desktop and portfolio over the city artwork. Reduced motion uses fixed views between sections unless the visitor explicitly starts the tour.
+
+## Motion reference notes
+
+### Particle and hardware revision
+
+| Reference | What the evidence supports |
+| --- | --- |
+| [Kinos](https://kinos-grjmw8ky.manus.space/) | REA CLI launched a temporary Chrome session, waited and pressed PageDown. Before and after frames show the dotted bust at two scales. The DOM identifies a Three.js r186 canvas. `ev_2358ac7dc30d155976d57bf6675cb7473ff11fb7d1e93853fd92ed2fea9d8b36`. The cursor field and point shader here are original implementations based on the requested behavior. That capture did not measure the reference's mouse physics. |
+| [Alienware AW3423DW](https://www.dell.com/en-us/shop/alienware-34-curved-qd-oled-gaming-monitor-aw3423dw/apd/210-bcye/monitors-monitor-accessories) | The Dell product page supplied model specifications. Chrome could not load its gallery in REA `ev_2e4e57f2d894f3c75530b4e45f6c802f6dc85fe7679030aa424a9fcad4b4210f`. A [rear reference photograph](https://computerarenakh.com/image/catalog/001-VINTHEAN/03-MONITOR/04-DELL/monitor-alienware-aw3423dw-galle-%285%29.jpg) showed the white casing, numbered panel, badge, vent and stand `ev_09ee3848ed53f0b9ce1993e7f2936bbf8be91c0780317a1e827201690b1d4ecb`. This model approximates that silhouette and uses lime illumination. |
+| [Burp Suite dark theme](https://portswigger.net/blog/how-to-enable-dark-mode-in-burp-suite) | PortSwigger's [public screenshot](https://portswigger.net/cms/images/d3/d1/808b-article-dark-mode.png) shows orange tab accents and a dark two-pane editor `ev_c1316619f2975069dd5f0bd05833317b2c0a2ff22e13c9f36a24a57af6560da8`. The website renders a fictional local scene. |
+
+### Initial layout
+
+REA used temporary headless Chrome sessions on public MotionSites pages. The table distinguishes preview implementation details from observed playback.
+
+| Public reference | Evidence and scope |
+| --- | --- |
+| [Gallery](https://motionsites.ai/) | The captured DOM contains inline video previews and posters. `ev_f1fa2d47b33e542423da3555fc46bc338b27a869755f72fc090a41003e44df7b` |
+| [Gym Flythrough](https://motionsites.ai/design/gym-flythrough) | The public preview source maps eased scroll to film time with separate text intervals. Event coverage was incomplete. `ev_09ed012f9dbbf80bc063cc0f76eb64d3e25c593fe0cad28af49359de8b7d3eb6` |
+| Gym Flythrough playback | REA navigated to the preview, waited, pressed PageDown on the iframe and waited again. The captured camera viewpoint advanced and the opening headline disappeared while navigation stayed in place. `ev_27a8992c35f0868d3e1c83e3991a41f4cbf6d8bcb8ee4b0c540657f73019f5b4` |
+| [Photo Well](https://motionsites.ai/design/photo-well) | Public preview source shows a Three.js orbit with pointer drift and portrait adjustments. `ev_6819f4768c5f2e61e9cfd381bd2b5f5d0115b5b26110adade29b0727981fc2d9` |
+| [Vektor](https://motionsites.ai/design/experiments-gallery) | Public preview source separates interactive graphics and DOM controls. `ev_26fc53b4170770abf6f59416a723c62c4696a7b8ecd95d2a0873b1f3079207e9` |
+
+The portfolio implements its own reversible timeline, camera path and pause intervals. This review covered three relevant public examples. Other templates, subscriber content and server internals were outside the evidence collected.
