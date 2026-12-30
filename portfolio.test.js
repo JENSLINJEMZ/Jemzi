@@ -2,6 +2,26 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import {Group,Texture,Vector3} from 'three'
+import {figure} from './figure.js'
+
+test('the opening portrait stays intact on forward and reverse scroll',()=>{
+  const room=new Group(),art=new Texture({naturalWidth:1254})
+  const draw=figure(room,art,new Texture(),new Texture(),new Vector3(0,1.29,2.27))
+  const face=room.children.find(o=>o.isPoints)
+  const renderer={domElement:{width:1280,height:720}}
+  const eye=new Vector3(-.41,1.46,.54)
+  for(const p of [0,.5,1.45,2.8,4,5,15,17,4,2.8,.5,0]){
+    eye.y=1.46+Math.min(p,4)*.25
+    draw(p,0,0,0,renderer,{x:0,y:0,active:0},eye,0)
+    assert.equal(face.visible,p<5)
+    if(!face.visible)continue
+    assert.equal(face.material.uniforms.art.value,art)
+    assert.equal(face.geometry.drawRange.count,627**2)
+    const axis=face.getWorldDirection(new Vector3())
+    assert.ok(axis.dot(eye.clone().sub(face.position).normalize())>.99999)
+  }
+})
 
 test('production tour, navigation and fallback', async t => {
   const server = await preview({preview:{host:'127.0.0.1',port:0,open:false}})

@@ -7,13 +7,14 @@ export async function createWorld(container,screen,context,projects,portrait){
   const renderer=new T.WebGLRenderer({canvas:context.canvas,context,antialias:true})
   container.appendChild(renderer.domElement)
   const textures=new T.TextureLoader()
-  const [windowMap,sky]=await Promise.all([
-    textures.loadAsync('./window.webp'),textures.loadAsync('./skyline.webp'),portrait.decode()
+  const [windowMap,sky,turn,shirt]=await Promise.all([
+    textures.loadAsync('./window.webp'),textures.loadAsync('./skyline.webp'),
+    textures.loadAsync('./turnaround.png'),textures.loadAsync('./shirt.png'),portrait.decode()
   ])
   const art=new T.Texture(portrait)
   art.needsUpdate=true
   windowMap.colorSpace=sky.colorSpace=T.SRGBColorSpace
-  const room=studio(screen,windowMap,art),city=binaryCity(sky,projects)
+  const room=studio(screen,windowMap,art,turn,shirt),city=binaryCity(sky,projects)
   const camera = new T.PerspectiveCamera(48,1,.02,200)
   let width,height,drawContact
   return (p,x,y,time,pointer,contactAmount)=>{

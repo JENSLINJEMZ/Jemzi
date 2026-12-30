@@ -5,7 +5,7 @@ import {panel,codeScreen,smooth} from './display.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { alienware } from './alienware.js'
 import { cabinet } from './cabinet.js'
-import { figure } from './figure.js'
+import { figure,portraitSize } from './figure.js'
 
 const lime = 0xc1ff0a
 function texture(source){
@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art) {
+export function studio(screen,city,art,turn,shirt) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -105,14 +105,6 @@ export function studio(screen,city,art) {
   const pc=cabinet(room)
   pc.group.position.set(3.18,0,.26)
   pc.group.rotation.y=-.49
-  const suit=[oval(black,0,.14,2.56,.82,.66,.415)]
-  for(const sign of [-1,1]){
-    const handX=sign>0?1.21:-.46
-    suit.push(cable([[.51*sign,.68,2.46],[.8*sign,.56,2.42],[.97*sign,.24,2.15],[handX,.23,1.6]],.212))
-    suit.push(oval(black,handX,.23,1.6,.212,.215,.12))
-    suit.push(oval(black,handX,.205,1.39,.167,.099,.29))
-    for(let i=-2;i<3;i++)suit.push(oval(black,handX+i*.062,.17,1.19+.025*i*i,.034,.04,.17))
-  }
   const seat=new T.Group()
   room.add(seat)
   bar(seat,black,0,.05,3.06,1.71,1.64,.27,.12).rotation.x=.15
@@ -123,9 +115,6 @@ export function studio(screen,city,art) {
     bar(seat,glow,sign*.78,.04,3.2,.018,1.4,.01).rotation.x=.15
     bar(seat,black,sign*.93,-.23,2.47,.18,.12,.89,.06)
     bar(seat,steel,sign*.93,-.51,2.47,.09,.62,.1)
-    suit.push(oval(black,.43*sign,-.56,1.96,.38,.29,.88))
-    suit.push(oval(black,.43*sign,-1.39,1.36,.24,.86,.276))
-    suit.push(oval(black,.43*sign,-2.23,1.08,.26,.19,.52))
   }
   for(let i=0;i<5;i++){
     const spoke=new T.Group()
@@ -152,8 +141,8 @@ export function studio(screen,city,art) {
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,suit,art,eye,center)
-  let w,h,opening,offsetX,offsetY,portraitWidth
+  const avatar=figure(room,art,turn,shirt,center)
+  let w,h,opening,offsetX,offsetY
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
     const home=1-smooth(p,0,6)
@@ -166,17 +155,19 @@ export function studio(screen,city,art) {
       const img=art.image
       offsetX=w/2-img.offsetLeft
       offsetY=h/2-img.offsetTop
-      opening=Math.abs(offsetY)>1?76:51
-      portraitWidth=2*eye.distanceTo(center)*Math.tan(T.MathUtils.degToRad(opening/2))*img.width/h
+      opening=T.MathUtils.radToDeg(2*Math.atan(portraitSize*h/(2*eye.distanceTo(center)*img.width)))
     }
-    avatar(p,x,y,time,renderer,pointer,portraitWidth)
     glass.visible=p>.6&&p<21
-    backdrop.material.color.setScalar(.006+.233*(1-home))
-    seams.material.opacity=1-home
-    trim.visible=p>3
+    backdrop.material.color.setScalar(.006+.233*smooth(p,3.3,6))
+    seams.material.opacity=smooth(p,5,6)
+    trim.visible=p>5
     seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
+    // Keep the neckline on the shoulders as the camera rises over the desk.
+    const rise=.159*smooth(p,.45,2.74)*(1-smooth(p,3.55,5))
+    aim.y+=rise+.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
+    avatar(p,x,y,time,renderer,pointer,point,rise)
     const read=smooth(p,18.4,24)
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)
