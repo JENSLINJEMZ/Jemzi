@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export async function studio(screen,city) {
+export function studio(screen,city) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -134,7 +134,7 @@ export async function studio(screen,city) {
     bar(spoke,steel,0,-2.23,.55,.13,.08,1.1)
     bar(spoke,black,0,-2.355,1,.19,.19,.22,.075)
   }
-  const avatar=await figure(room,suit)
+  const avatar=figure(room,suit)
   // One continuous dolly rises over the panel, orbits the desk and follows the shoulder.
   const path=[
     [-.41,1.46,.54, 0,1.29,2.27],

@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
 import { smooth } from './display.js'
+import portrait from './portrait.points?url&inline'
 
 // Six bytes per point, with the surface normal following the position.
-export async function figure(room,suit){
-  const response=await fetch('./figure.bin')
-  if(!response.ok)throw Error('Particle geometry unavailable')
-  const bytes=new Uint8Array(await response.arrayBuffer())
+export function figure(room,suit){
+  const data=atob(portrait.slice(portrait.indexOf(',')+1))
+  const bytes=new Uint8Array(data.length)
+  for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i)
   const buffer=new T.InterleavedBuffer(bytes,6)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))

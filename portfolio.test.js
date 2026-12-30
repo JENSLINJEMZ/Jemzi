@@ -15,6 +15,10 @@ test('production tour, navigation and fallback', async t => {
     page.setDefaultTimeout(7000)
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     page.on('pageerror',error=>errors.push(error.message))
+    page.on('download',file=>errors.push('Unexpected download '+file.suggestedFilename()))
+    page.on('request',request=>{
+      if(/\.(bin|points)$/i.test(new URL(request.url()).pathname))errors.push(request.url())
+    })
     page.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push(r.url())})
     if(fallback)await page.addInitScript(()=>{
       const get=HTMLCanvasElement.prototype.getContext
@@ -31,6 +35,8 @@ test('production tour, navigation and fallback', async t => {
     await page.goto(server.resolvedUrls.local[0],{waitUntil:'networkidle'})
     await page.locator(fallback?'#fallback canvas':'body.immersive #world canvas').waitFor({state:'attached'})
     if(!mobile){
+      await page.reload({waitUntil:'networkidle'})
+      await page.waitForSelector('body.immersive #world canvas')
       await page.click('.tour')
       await page.waitForFunction(()=>scrollY>30)
       await page.click('.tour')

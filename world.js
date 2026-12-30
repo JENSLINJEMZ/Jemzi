@@ -9,7 +9,7 @@ export async function createWorld(container,screen,context,projects){
   const textures=new T.TextureLoader()
   const [windowMap,sky]=await Promise.all(['./window.webp','./skyline.webp'].map(src=>textures.loadAsync(src)))
   windowMap.colorSpace=sky.colorSpace=T.SRGBColorSpace
-  const room=await studio(screen,windowMap),city=binaryCity(sky,projects)
+  const room=studio(screen,windowMap),city=binaryCity(sky,projects)
   const camera = new T.PerspectiveCamera(48,1,.02,200)
   let width,height,drawContact
   return (p,x,y,time,pointer,contactAmount)=>{
