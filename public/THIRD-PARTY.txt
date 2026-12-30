@@ -205,9 +205,3 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
-Workstation avatar — embedded point data
-Infinite, 3D Head Scan by Lee Perry-Smith / Infinite-Realities
-https://threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
-Modified for the Jemz portfolio through surface sampling, reshaping, quantization and animation.

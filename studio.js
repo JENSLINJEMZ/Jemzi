@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art) {
+export function studio(screen,city,maps) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -105,14 +105,6 @@ export function studio(screen,city,art) {
   const pc=cabinet(room)
   pc.group.position.set(3.18,0,.26)
   pc.group.rotation.y=-.49
-  const suit=[oval(black,0,.14,2.56,.82,.66,.415)]
-  for(const sign of [-1,1]){
-    const handX=sign>0?1.21:-.46
-    suit.push(cable([[.51*sign,.68,2.46],[.8*sign,.56,2.42],[.97*sign,.24,2.15],[handX,.23,1.6]],.212))
-    suit.push(oval(black,handX,.23,1.6,.212,.215,.12))
-    suit.push(oval(black,handX,.205,1.39,.167,.099,.29))
-    for(let i=-2;i<3;i++)suit.push(oval(black,handX+i*.062,.17,1.19+.025*i*i,.034,.04,.17))
-  }
   const seat=new T.Group()
   room.add(seat)
   bar(seat,black,0,.05,3.06,1.71,1.64,.27,.12).rotation.x=.15
@@ -123,9 +115,6 @@ export function studio(screen,city,art) {
     bar(seat,glow,sign*.78,.04,3.2,.018,1.4,.01).rotation.x=.15
     bar(seat,black,sign*.93,-.23,2.47,.18,.12,.89,.06)
     bar(seat,steel,sign*.93,-.51,2.47,.09,.62,.1)
-    suit.push(oval(black,.43*sign,-.56,1.96,.38,.29,.88))
-    suit.push(oval(black,.43*sign,-1.39,1.36,.24,.86,.276))
-    suit.push(oval(black,.43*sign,-2.23,1.08,.26,.19,.52))
   }
   for(let i=0;i<5;i++){
     const spoke=new T.Group()
@@ -138,12 +127,13 @@ export function studio(screen,city,art) {
   // One continuous dolly rises over the panel, orbits the desk and follows the shoulder.
   const path=[
     [-.41,1.46,.54, 0,1.29,2.27],
-    [-.33,2.56,.39, 0,1.3,2.28],
+    [-.33,2.19,.32, 0,1.28,2.28],
     [-.21,2.65,-1.03, 0,1.12,1.08],
     [.08,1.62,-4.21, 0,1.05,-.24],
     [2.56,2.37,-4.85, 0,.87,.41],
     [6.46,2.72,2.58, 2.1,1.02,.77],
     [3.39,1.65,3.7, 2.81,1.12,.54],
+    [2.93,1.48,1.85, 0,1.125,2.28],
     [1.98,2.14,5.09, -.24,1.22,1.05],
     [.66,1.67,2.74, .15,1.31,.19],
     [.51,1.45,1.76, 0,1.26,0],
@@ -152,7 +142,7 @@ export function studio(screen,city,art) {
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,suit,art,eye,center)
+  const avatar=figure(room,maps,eye,center)
   let w,h,opening,offsetX,offsetY,portraitWidth
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
@@ -163,7 +153,7 @@ export function studio(screen,city,art) {
     if(w!==innerWidth||h!==innerHeight){
       w=innerWidth
       h=innerHeight
-      const img=art.image
+      const img=maps.front.image
       offsetX=w/2-img.offsetLeft
       offsetY=h/2-img.offsetTop
       opening=Math.abs(offsetY)>1?76:51
@@ -175,8 +165,10 @@ export function studio(screen,city,art) {
     seams.material.opacity=1-home
     trim.visible=p>3
     seat.visible=p>=5
-    const point=position.getPoint(t)
-    const aim=focus.getPoint(t)
+    // Reserve a short profile pass between the case and the shoulder.
+    const key=t*10+.34*smooth(t,.6,.66)+.66*smooth(t,.7,.79)
+    const point=position.getPoint(key/11)
+    const aim=focus.getPoint(key/11)
     const read=smooth(p,18.4,24)
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)

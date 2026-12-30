@@ -159,7 +159,8 @@ function frame(now){
   if(playing&&!draw)return
   if(playing){
     const reading=(p>27&&p<40)||(p>44&&p<55)
-    p=Math.min(100,p+dt*(reading?1.65:2.8))
+    const portrait=(p>1&&p<3.8)||(p>15.45&&p<17)
+    p=Math.min(100,p+dt*(portrait?1.08:reading?1.65:2.8))
     seek(p)
     if(p===100)stop()
   }else if(jump){

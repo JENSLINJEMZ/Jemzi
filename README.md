@@ -12,7 +12,9 @@ The cover uses the GitHub handle as a display name. The About section and contac
 
 The homepage samples Jenslin's selected Binary Rain artwork (`public/binary-rain.png`) into interactive particles. The same image appears while loading and in browsers without WebGL. The original photo is not required.
 
-The workstation's rear view uses `portrait.points`, resampled and reshaped from [Infinite, 3D Head Scan](https://threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb) by Lee Perry-Smith / Infinite-Realities under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Vite embeds the points in the 3D JavaScript bundle so the browser never requests a separate binary file. Attribution travels with the build in `THIRD-PARTY.txt`. The skyline and loft window are original AI-generated artwork.
+Visit `avatar.html` to compare four outfit concepts. Drag to orbit the seated model or use the angle buttons. **View in portfolio** opens that outfit in the scroll sequence using `?look=1` through `?look=4`. The preview starts with the Signal Hoodie.
+
+The opening particles dissolve into a single 3D character. The same head stays on the model as the camera passes the cabinet and moves over the shoulder. The front uses the approved portrait. The side and back textures, wardrobe, skyline and loft window are AI-generated artwork. The head shape and body proportions are artistic approximations.
 
 The workstation uses a virtual 34-inch ultrawide and a portrait 24-inch display. The glass side of the PC faces the seat. Its round cooler display shows a simulated temperature and never reads device sensors. All desktop activity is drawn locally in `display.js`. No real interception, database access, or network testing takes place. The camera in `studio.js` moves continuously from the portrait to the display. `city.js` projects the HTML links onto the buildings with the same perspective as the WebGL camera. The original project copy and URLs are in `index.html`, with expanded descriptions in `projects.js`.
 

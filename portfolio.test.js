@@ -41,6 +41,26 @@ test('production tour, navigation and fallback', async t => {
     if(!mobile){
       await page.reload({waitUntil:'networkidle'})
       await page.waitForSelector('body.immersive #world canvas')
+      await page.goto(new URL('avatar.html',page.url()).href)
+      const previews=new Set()
+      for(let i=1;i<=4;i++){
+        await page.locator('#styles button').nth(i-1).click()
+        assert.equal(await page.locator('#try').getAttribute('href'),'./?look='+i)
+        previews.add((await page.locator('canvas').screenshot()).toString('base64'))
+      }
+      assert.equal(previews.size,4)
+      for(const name of ['Side','Back','Full body','Face']){
+        const button=page.getByRole('button',{name,exact:true})
+        await button.click()
+        assert.equal(await button.getAttribute('aria-pressed'),'true')
+      }
+      await page.click('#try')
+      await page.waitForSelector('body.immersive #world canvas')
+      assert.ok(page.url().endsWith('?look=4'))
+      await page.evaluate(()=>scrollTo(0,(document.body.offsetHeight-innerHeight)*.163))
+      await page.waitForSelector('#lab:not([inert])')
+      await page.keyboard.press('Home')
+      await page.waitForSelector('#home:not([inert]) .primary')
       await page.click('.tour')
       await page.waitForFunction(()=>scrollY>30)
       await page.click('.tour')
