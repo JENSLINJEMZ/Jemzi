@@ -38,7 +38,6 @@ let draw, dirty=true
 const pointer={x:0,y:0,active:0}
 let hovering=false
 function fallback(){
-  $('#cover img').src='./studio.webp'
   document.body.classList.remove('immersive')
   const work=$('.work')
   work.removeAttribute('style')
@@ -56,7 +55,7 @@ const context=document.createElement('canvas').getContext('webgl2',{antialias:tr
 if(context){
   context.canvas.addEventListener('webglcontextlost',fallback)
   import('./world.js').then(async ({createWorld})=>{
-    draw=await createWorld(world,screen,context,projects)
+    draw=await createWorld(world,screen,context,projects,cover.querySelector('img'))
     document.body.classList.add('immersive')
     dirty=true
   }).catch(error=>{console.warn('Using canvas mode',error);fallback()})

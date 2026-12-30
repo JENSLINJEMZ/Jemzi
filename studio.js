@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city) {
+export function studio(screen,city,art) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -57,6 +57,7 @@ export function studio(screen,city) {
   const trim=add(room,new T.TorusGeometry(14.93,.014,6,100),new T.MeshBasicMaterial({color:0x56684b}),0,-2.395,0)
   trim.rotation.x=Math.PI/2
   const seams=new T.GridHelper(30,12,0x35452c,0x222d22)
+  seams.material.transparent=true
   seams.position.y=-2.44
   room.add(seams)
   room.add(new T.HemisphereLight(0xdbe9dd,0x333831,.62))
@@ -134,7 +135,6 @@ export function studio(screen,city) {
     bar(spoke,steel,0,-2.23,.55,.13,.08,1.1)
     bar(spoke,black,0,-2.355,1,.19,.19,.22,.075)
   }
-  const avatar=figure(room,suit)
   // One continuous dolly rises over the panel, orbits the desk and follows the shoulder.
   const path=[
     [-.41,1.46,.54, 0,1.29,2.27],
@@ -151,17 +151,30 @@ export function studio(screen,city) {
   ]
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
+  const eye=position.points[0],center=focus.points[0]
+  const avatar=figure(room,suit,art,eye,center)
+  let w,h,opening,offsetX,offsetY,portraitWidth
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
     const home=1-smooth(p,0,6)
     const t=p<7?.3*smooth(p,0,7):.3+.7*smooth(p,7,25)
     if(screen.paint(p))screenMap.needsUpdate=true
     pc.animate(time)
-    avatar(p,x,y,time,renderer,pointer)
+    if(w!==innerWidth||h!==innerHeight){
+      w=innerWidth
+      h=innerHeight
+      const img=art.image
+      offsetX=w/2-img.offsetLeft
+      offsetY=h/2-img.offsetTop
+      opening=Math.abs(offsetY)>1?76:51
+      portraitWidth=2*eye.distanceTo(center)*Math.tan(T.MathUtils.degToRad(opening/2))*img.width/h
+    }
+    avatar(p,x,y,time,renderer,pointer,portraitWidth)
     glass.visible=p>.6&&p<21
-    backdrop.material.color.setScalar(.029+.21*(1-home))
+    backdrop.material.color.setScalar(.006+.233*(1-home))
+    seams.material.opacity=1-home
     trim.visible=p>3
-    seat.position.y=-.14*home
+    seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
     const read=smooth(p,18.4,24)
@@ -179,11 +192,8 @@ export function studio(screen,city) {
     const width=narrow?1.88+menu*.34:4.67
     const height=Math.max(2.43,width/camera.aspect)
     const fov=2*Math.atan(height/(2*1.53))*180/Math.PI
-    const portrait=camera.aspect<.81
-    const opening=portrait?76:51
     camera.fov=T.MathUtils.lerp(T.MathUtils.lerp(46+Math.max(0,1.28-camera.aspect)*35,opening,home),fov,read)
-    const w=innerWidth,h=innerHeight
-    camera.setViewOffset(w,h,portrait?0:-.222*w*home,portrait?.157*h*home:0,w,h)
+    camera.setViewOffset(w,h,offsetX*home,offsetY*home,w,h)
     camera.updateProjectionMatrix()
     renderer.render(room,camera)
   }

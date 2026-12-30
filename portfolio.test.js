@@ -34,6 +34,10 @@ test('production tour, navigation and fallback', async t => {
     },fallback)
     await page.goto(server.resolvedUrls.local[0],{waitUntil:'networkidle'})
     await page.locator(fallback?'#fallback canvas':'body.immersive #world canvas').waitFor({state:'attached'})
+    const portrait=page.locator('#cover img')
+    assert.match(await portrait.getAttribute('src'),/binary-rain\.png$/)
+    assert.equal(await portrait.evaluate(img=>img.naturalWidth),1254)
+    assert.equal(await portrait.isVisible(),fallback)
     if(!mobile){
       await page.reload({waitUntil:'networkidle'})
       await page.waitForSelector('body.immersive #world canvas')
