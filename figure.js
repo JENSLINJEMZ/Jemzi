@@ -7,17 +7,17 @@ export const portraitSize=1.15
 
 export function figure(room,art,turn,shirt,center){
   const portrait={value:new T.Vector4()}
-  const {body,rear,reveal}=seatedBody(turn,shirt,portrait)
+  const {body,rear,reveal,clock,lift}=seatedBody(turn,shirt,portrait)
   const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
-    trail:{value:trail},time:{value:0},turn:{value:new T.Vector2()},
+    trail:{value:trail},time:clock,reveal,turn:{value:new T.Vector2()},
     ratio:{value:1},resolution:{value:1},influence:{value:0},
     art:{value:art},width:{value:portraitSize},distanceToEye:{value:1}
   }
   const face=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
-      uniform float time, ratio, resolution, influence;
+      uniform float time, ratio, resolution, influence, reveal;
       uniform sampler2D art;
       uniform float width, distanceToEye;
       uniform vec2 trail[7],turn;
@@ -29,6 +29,11 @@ export function figure(room,art,turn,shirt,center){
         tint=texelFetch(art,pixel,1).rgb;
         if(tint.g<.035){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
         vec2 q=uv-.5;
+        // Float just the two existing strings of digits on the shirt.
+        float column=q.x<0.?-.257:.274;
+        float thread=(1.-smoothstep(.006,.028,abs(q.x-column)))*smoothstep(.305,.35,-q.y);
+        q.y+=thread*.008*sin(.92*time+column*6.);
+        tint*=1.+thread*.16*sin(1.23*time+q.y*34.+column*7.);
         vec2 head=(q-vec2(0.,.095))*vec2(3.35,2.8);
         float z=.18*exp(-dot(head,head))+.032*exp(-dot(q,q)*120.);
         z+=.29*smoothstep(.16,.38,-q.y)*smoothstep(1.82,2.12,distanceToEye);
@@ -49,7 +54,7 @@ export function figure(room,art,turn,shirt,center){
           float weight=exp(-dot(d,d)*16.);
           flow+=weight*drag*(i<3?.72:-.33);
         }
-        flow*=influence/(1.+length(flow)*4.);
+        flow*=influence*(1.-reveal*smoothstep(.245,.41,-q.y))/(1.+length(flow)*4.);
         float wave=length(flow)*4.;
         flow+=.24*vec2(-flow.y,flow.x)*sin(15.*screen.y+5.*screen.x+v.z+time);
         vec2 jitter=vec2(sin(seed*734.+time),cos(seed*665.+time));
@@ -79,6 +84,8 @@ export function figure(room,art,turn,shirt,center){
     const front=p<5
     face.visible=front
     body.visible=p>0&&p<21
+    clock.value=time
+    lift.value=breath+rise*.45
     reveal.value=smooth(p,.15,2.4)
     rear.visible=!front
     rear.position.set(0,center.y-.022+breath,.135)
@@ -90,7 +97,6 @@ export function figure(room,art,turn,shirt,center){
     portrait.value.set(center.x,face.position.y,center.z,portraitSize)
     face.lookAt(eye)
     uniforms.distanceToEye.value=eye.distanceTo(face.position)
-    uniforms.time.value=time
     uniforms.turn.value.set(x*.96+.08+.035*Math.sin(time*.79),.13+y*.45)
     trail[0].set(pointer.x*2,-pointer.y*2)
     const dt=time-last

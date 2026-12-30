@@ -51,6 +51,7 @@ function headSurface(){
 
 const vertexShader=`
   uniform vec4 portrait;
+  uniform float lift;
   varying vec2 offset;
   varying vec2 st;
   varying vec3 local,n,view;
@@ -58,7 +59,9 @@ const vertexShader=`
     st=uv;
     local=position;
     n=normalMatrix*normal;
-    vec4 p=modelViewMatrix*vec4(position,1.);
+    vec3 posed=position;
+    posed.y+=lift*smoothstep(.2,.87,local.y);
+    vec4 p=modelViewMatrix*vec4(posed,1.);
     view=-p.xyz;
     if(portrait.w>0.){
       vec3 origin=(viewMatrix*vec4(portrait.xyz,1.)).xyz;
@@ -82,11 +85,30 @@ const headShader=`
 
 const clothShader=`
   uniform sampler2D shirt;
-  uniform float reveal;
+  uniform float reveal,time;
+  uniform bool sleeve;
   uniform vec3 pigment;
   varying vec2 offset;
   varying vec2 st;
   varying vec3 local,n,view;
+  // Follow the fabric around the arm, including the elbow, as the camera turns.
+  float binary(vec2 uv){
+    float lane=uv.x*(sleeve?4.:16.);
+    float seed=fract(sin(floor(lane)*31.17+(sleeve&&local.x<0.?7.:2.))*5167.);
+    float row=uv.y*(sleeve?27.:36.)+seed*18.-time*(.48+.34*seed);
+    vec2 q=fract(vec2(lane,row))-.5;
+    q.x*=4.3;
+    float zero=abs(length(q*vec2(1.6,1.))-.288)*.76;
+    float one=length(vec2(q.x,max(abs(q.y)-.27,0.)));
+    one=min(one,length(q-vec2(-1.,1.)*clamp((q.y-q.x+.27)*.5,0.,.13)+vec2(0.,.27)));
+    float bit=fract(sin(floor(row)+seed*51.)*1807.);
+    float d=bit<.5?zero:one;
+    float aa=clamp(fwidth(d)*.55,.025,.22);
+    float glyph=1.-smoothstep(.047-aa,.047+aa,d);
+    float trail=1.-smoothstep(0.,3.,mod(-floor(row),16.));
+    float fade=smoothstep(.13,.25,uv.y)*(1.-smoothstep(.81,.96,uv.y));
+    return (glyph+.18*exp(-12.*d))*trail*fade*(.58+.19*sin(time*.86+seed*24.));
+  }
   void main(){
     vec3 N=normalize(n),V=normalize(view);
     float rim=1.-min(1.,abs(dot(N,V)));
@@ -102,13 +124,17 @@ const clothShader=`
     vec3 shade=pigment*(.14+.69*key*key+.98*dots);
     if(pigment.r<0.){
       // Project the knit across chest and sleeves at the same stitch size.
-      float panel=smoothstep(-.12,.12,.124*local.y-local.z);
-      float neckline=(1.-panel)*(1.-smoothstep(.32,.68,abs(local.x)));
-      vec2 uv=vec2(.25+.156*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
-      vec3 knit=mix(texture2D(shirt,uv).rgb,texture2D(shirt,uv+vec2(.5,0.)).rgb,panel);
-      vec3 sleeve=texture2D(shirt,vec2(.23+.156*local.z,uv.y-.13)).rgb;
-      knit=mix(knit,sleeve,smoothstep(.59,.84,abs(local.x)));
-      shade=vec3(.009,.012,.008)+knit*(.76+.95*key)+lime*.11*rim*rim*key;
+      vec3 knit;
+      if(sleeve){
+        knit=texture2D(shirt,vec2(.16+.17*st.x,.84-.72*st.y)).rgb;
+      }else{
+        float panel=smoothstep(-.12,.12,.124*local.y-local.z);
+        float neckline=(1.-panel)*(1.-smoothstep(.32,.68,abs(local.x)));
+        vec2 uv=vec2(.25+.156*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
+        knit=mix(texture2D(shirt,uv).rgb,texture2D(shirt,uv+vec2(.5,0.)).rgb,panel);
+      }
+      shade=vec3(.012,.016,.012)+knit*(.52+1.42*key)+lime*.18*rim*rim*key;
+      shade+=lime*binary(st)*(1.-rim*rim);
     }
     shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     // Continue the sloping shoulder line beneath the original crew neck.
@@ -142,8 +168,13 @@ function limb(parent,m,path,radii,folds=0){
   const geo=surface(32,64,(a,t)=>{
     const k=Math.round(t*64)
     const i=Math.min(radii.length-2,Math.floor(t*(radii.length-1)))
-    const r=T.MathUtils.lerp(radii[i],radii[i+1],t*(radii.length-1)-i)
+    let r=T.MathUtils.lerp(radii[i],radii[i+1],t*(radii.length-1)-i)
       *(1+folds*(sin(32*t+6*sin(a+4*t))+sin(22*t-a*2)*.55))
+    // Short compression folds gather inside the elbow and just above the cuff.
+    if(m.uniforms.sleeve.value){
+      const bend=exp(-(((t-.52)/.105)**2)),wrist=exp(-(((t-.91)/.082)**2))
+      r+=.009*(bend+wrist)*sin(85*t+3*sin(a+7*t))
+    }
     const p=spline.getPointAt(t).addScaledVector(frames.normals[k],r*cos(a))
       .addScaledVector(frames.binormals[k],-r*sin(a))
     return [p.x,p.y,p.z]
@@ -157,15 +188,16 @@ export function seatedBody(turn,shirt,portrait){
   rear.scale.setScalar(1.045)
   body.position.z=2.48
   body.rotation.y=pi
-  const reveal={value:0}
+  const reveal={value:0},clock={value:0},lift={value:0}
   mesh(rear,headSurface(),new T.ShaderMaterial({
     vertexShader,fragmentShader:headShader,uniforms:{turn:{value:turn}}
   }))
-  function material(rgb){
+  function material(rgb,sleeve=false){
     return new T.ShaderMaterial({vertexShader,fragmentShader:clothShader,side:T.DoubleSide,
-      uniforms:{shirt:{value:shirt},pigment:{value:vec(rgb)},reveal,portrait}})
+      uniforms:{shirt:{value:shirt},pigment:{value:vec(rgb)},reveal,portrait,
+        sleeve:{value:sleeve},time:clock,lift:rgb[0]<0?lift:{value:0}}})
   }
-  const fabric=material([-1,0,0]),black=material([.022,.024,.019])
+  const fabric=material([-1,0,0]),sleeve=material([-1,0,0],true),black=material([.022,.024,.019])
   const panel=material([.07,.08,.073])
   const skin=material([.375,.213,.067]),sole=material([.34,.39,.42])
   const metal=material([.48,.49,.14])
@@ -174,14 +206,14 @@ export function seatedBody(turn,shirt,portrait){
     cord(rear,metal,[[sign*.158,.066,.164],[x,.061,.099],[x*1.04,.055,.035],[x*1.03,.048,-.022],[x,.015,-.043]],.0025)
   }
   const torso=new T.CatmullRomCurve3([
-    [.19,1.003,.221],[.345,.899,.232],[.532,.784,.259],[.619,.62,.309],
-    [.603,.405,.326],[.574,.119,.32],[.563,-.216,.325],[.576,-.546,.334],[.55,-.642,.321]
+    [.19,1.003,.221],[.364,.899,.232],[.571,.784,.259],[.659,.62,.309],
+    [.653,.405,.326],[.615,.119,.32],[.593,-.216,.325],[.582,-.546,.334],[.55,-.642,.321]
   ].map(vec))
   const chest=surface(116,96,(a,t)=>{
     const {x:w,y,z:d}=torso.getPointAt(t)
     const sides=sin(a)**2
     const folds=.009*sin(15*a+3*t)+.006*sin(30*t+3*sin(4*a))+.009*sin(18*a-9*t)
-    const bulge=folds*(.15+sides)*T.MathUtils.smoothstep(t,0,.16)
+    const bulge=folds*(.4+sides)*T.MathUtils.smoothstep(t,0,.16)
     const collar=.129*exp(-t*17)*Math.max(0,cos(a))
     return [(w+bulge)*sin(a),y-collar,(d+bulge)*cos(a)+.124*y,.5+a/(2*pi),t]
   })
@@ -190,16 +222,13 @@ export function seatedBody(turn,shirt,portrait){
   for(const s of [-1,1]){
     const elbow=[s<0?-.889:.805,.077,.305]
     const wrist=s<0?[-1.17,.14,.942]:[.499,.167,.925]
-    // A tapered sleeve curves out of the shoulder into the bent upper arm.
-    const sleeve=[s*.722,.315,.153]
-    limb(body,fabric,[[s*.419,.693,.05],[s*.563,.606,.079],[s*.658,.48,.111],sleeve],
-      [.104,.164,.177,.165,.151],.029)
-    limb(body,black,[[s*.711,.349,.145],sleeve],[.157,.159,.154])
     const mid=vec(elbow).lerp(vec(wrist),.5)
     mid.y=.122
-    limb(body,skin,[[s*.67,.447,.119],sleeve,elbow,mid.toArray(),wrist],
-      [.131,.134,.113,.121,.111,.095,.077,.066])
-    if(s>0)limb(body,black,[vec(wrist).lerp(mid,.16).toArray(),wrist],[.083,.077])
+    const cuff=vec(wrist).lerp(mid,.26).toArray()
+    limb(body,sleeve,[[s*.412,.734,.05],[s*.581,.636,.079],[s*.69,.474,.112],
+      [s*.749,.302,.163],elbow,mid.toArray(),cuff],
+      [.1,.15,.18,.169,.148,.133,.132,.134,.12,.114,.091],.041)
+    limb(body,black,[cuff,wrist],[.096,.092,.08])
     const x=s<0?-1.227:.447
     const rest=s<0?.14:.183
     const palm=[x,rest+.043,1.104]
@@ -221,5 +250,5 @@ export function seatedBody(turn,shirt,portrait){
     ellipsoid(body,sole,[s*.443,-2.339,1.398],.188,.065,.377)
     cord(body,panel,[[s*.607,-2.226,1.282],[s*.62,-2.252,1.391],[s*.59,-2.24,1.572]],.012)
   }
-  return {body,rear,reveal}
+  return {body,rear,reveal,clock,lift}
 }
