@@ -3,7 +3,7 @@ import {smooth} from './display.js'
 import {seatedBody} from './seated.js'
 
 // The opening lens fits this same head to the cover, independent of body scale.
-export const portraitSize=1.04
+export const portraitSize=1.15
 
 export function figure(room,art,turn,shirt,center){
   const portrait={value:new T.Vector4()}

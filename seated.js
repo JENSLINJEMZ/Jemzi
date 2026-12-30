@@ -104,14 +104,16 @@ const clothShader=`
       // Project the knit across chest and sleeves at the same stitch size.
       float panel=smoothstep(-.12,.12,.124*local.y-local.z);
       float neckline=(1.-panel)*(1.-smoothstep(.32,.68,abs(local.x)));
-      vec2 uv=vec2(.25+.174*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
+      vec2 uv=vec2(.25+.156*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
       vec3 knit=mix(texture2D(shirt,uv).rgb,texture2D(shirt,uv+vec2(.5,0.)).rgb,panel);
+      vec3 sleeve=texture2D(shirt,vec2(.23+.156*local.z,uv.y-.13)).rgb;
+      knit=mix(knit,sleeve,smoothstep(.59,.84,abs(local.x)));
       shade=vec3(.009,.012,.008)+knit*(.76+.95*key)+lime*.11*rim*rim*key;
     }
     shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     // Continue the sloping shoulder line beneath the original crew neck.
     float x=abs(offset.x);
-    float edge=max(.421-.132*smoothstep(.048,.244,x),.132+.596*min(x,.4)+.19*max(x-.4,0.));
+    float edge=max(.421-.132*smoothstep(.048,.244,x),.132+.596*min(x,.4)+.34*max(x-.4,0.));
     float join=-offset.y-edge;
     if(join<-.014)discard;
     gl_FragColor=vec4(shade*reveal*smoothstep(-.014,.065,join),1.);
@@ -152,6 +154,7 @@ function limb(parent,m,path,radii,folds=0){
 export function seatedBody(turn,shirt,portrait){
   const body=new T.Group(),rear=new T.Group()
   body.add(rear)
+  rear.scale.setScalar(1.045)
   body.position.z=2.48
   body.rotation.y=pi
   const reveal={value:0}
@@ -171,8 +174,8 @@ export function seatedBody(turn,shirt,portrait){
     cord(rear,metal,[[sign*.158,.066,.164],[x,.061,.099],[x*1.04,.055,.035],[x*1.03,.048,-.022],[x,.015,-.043]],.0025)
   }
   const torso=new T.CatmullRomCurve3([
-    [.185,1.003,.221],[.382,.901,.265],[.64,.813,.307],[.719,.652,.364],
-    [.694,.408,.39],[.652,.119,.381],[.628,-.216,.378],[.62,-.546,.361],[.584,-.642,.33]
+    [.19,1.003,.221],[.345,.899,.232],[.532,.784,.259],[.619,.62,.309],
+    [.603,.405,.326],[.574,.119,.32],[.563,-.216,.325],[.576,-.546,.334],[.55,-.642,.321]
   ].map(vec))
   const chest=surface(116,96,(a,t)=>{
     const {x:w,y,z:d}=torso.getPointAt(t)
@@ -185,30 +188,31 @@ export function seatedBody(turn,shirt,portrait){
   mesh(body,chest,fabric)
   ellipsoid(body,black,[0,-.535,.02],.54,.256,.347)
   for(const s of [-1,1]){
-    const elbow=[s*.972,.142,.235]
-    const wrist=s<0?[-1.17,.167,.942]:[.499,.19,.925]
+    const elbow=[s<0?-.889:.805,.077,.305]
+    const wrist=s<0?[-1.17,.14,.942]:[.499,.167,.925]
     // A tapered sleeve curves out of the shoulder into the bent upper arm.
-    const sleeve=[s*.858,.319,.156]
-    limb(body,fabric,[[s*.46,.71,.056],[s*.672,.623,.069],[s*.789,.48,.11],sleeve],
-      [.118,.209,.22,.207,.193],.035)
-    limb(body,black,[[s*.84,.361,.142],sleeve],[.198,.203,.197])
+    const sleeve=[s*.722,.315,.153]
+    limb(body,fabric,[[s*.419,.693,.05],[s*.563,.606,.079],[s*.658,.48,.111],sleeve],
+      [.104,.164,.177,.165,.151],.029)
+    limb(body,black,[[s*.711,.349,.145],sleeve],[.157,.159,.154])
     const mid=vec(elbow).lerp(vec(wrist),.5)
-    mid.y=.138
-    limb(body,skin,[[s*.79,.46,.11],sleeve,elbow,mid.toArray(),wrist],
-      [.171,.169,.157,.153,.14,.119,.092,.077])
-    if(s>0)limb(body,black,[vec(wrist).lerp(mid,.16).toArray(),wrist],[.093,.088])
+    mid.y=.122
+    limb(body,skin,[[s*.67,.447,.119],sleeve,elbow,mid.toArray(),wrist],
+      [.131,.134,.113,.121,.111,.095,.077,.066])
+    if(s>0)limb(body,black,[vec(wrist).lerp(mid,.16).toArray(),wrist],[.083,.077])
     const x=s<0?-1.227:.447
-    const palm=[x,.207,1.104]
-    limb(body,skin,[wrist,palm],[.087,.105])
-    ellipsoid(body,skin,palm,.136,.071,.151)
+    const rest=s<0?.14:.183
+    const palm=[x,rest+.043,1.104]
+    limb(body,skin,[wrist,palm],[.069,.081])
+    ellipsoid(body,skin,palm,.118,.061,.14)
     for(let finger=0;finger<4;finger++){
-      const dx=(finger-1.5)*.058
-      const z=1.354-.022*(finger-1.3)**2
-      const target=[x+dx*1.19,.164,z]
-      limb(body,skin,[[x+dx,.214,1.154],[x+dx*1.09,.238,1.249],target],[.032,.029,.023])
-      ellipsoid(body,skin,target,.023,.024,.024)
+      const dx=(finger-1.5)*.051
+      const z=1.329-.022*(finger-1.3)**2
+      const target=[x+dx*1.19,rest,z]
+      limb(body,skin,[[x+dx,rest+.051,1.154],[x+dx*1.09,rest+.071,1.237],target],[.029,.025,.02])
+      ellipsoid(body,skin,target,.02,.021,.021)
     }
-    cord(body,skin,[[x-.098*s,.2,1.04],[x-.144*s,.201,1.132],[x-.148*s,.164,1.197]],.034)
+    cord(body,skin,[[x-.085*s,rest+.04,1.04],[x-.125*s,rest+.031,1.132],[x-.134*s,rest,1.197]],.03)
     const knee=[s*.425,-.573,1.178]
     limb(body,black,[[s*.32,-.54,.04],[s*.358,-.547,.68],knee],[.337,.298,.258,.237],.022)
     ellipsoid(body,black,knee,.239,.234,.235)

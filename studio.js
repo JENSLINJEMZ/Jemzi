@@ -127,8 +127,8 @@ export function studio(screen,city,art,turn,shirt) {
   // One continuous dolly rises over the panel, orbits the desk and follows the shoulder.
   const path=[
     [-.41,1.46,.54, 0,1.29,2.27],
-    [-.33,2.56,.39, 0,1.3,2.28],
-    [-.21,2.65,-1.03, 0,1.12,1.08],
+    [-.135,2.38,.39, 0,1.3,2.28],
+    [-.12,2.65,-1.03, 0,1.12,1.08],
     [.08,1.62,-4.21, 0,1.05,-.24],
     [2.56,2.37,-4.85, 0,.87,.41],
     [6.46,2.72,2.58, 2.1,1.02,.77],
