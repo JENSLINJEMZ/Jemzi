@@ -2,7 +2,8 @@ import * as T from 'three'
 import {smooth} from './display.js'
 import {seatedBody} from './seated.js'
 
-export const portraitSize=1.396
+// The opening lens fits this same head to the cover, independent of body scale.
+export const portraitSize=1.04
 
 export function figure(room,art,turn,shirt,center){
   const portrait={value:new T.Vector4()}
@@ -80,7 +81,7 @@ export function figure(room,art,turn,shirt,center){
     body.visible=p>0&&p<21
     reveal.value=smooth(p,.15,2.4)
     rear.visible=!front
-    rear.position.set(0,center.y-.057+breath,.135)
+    rear.position.set(0,center.y-.022+breath,.135)
     rear.rotation.x=.035+.012*Math.sin(time*.79)
     if(!front){portrait.value.w=0;last=-1;return}
 

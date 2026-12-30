@@ -7,12 +7,13 @@ const vec=p=>new T.Vector3(...p)
 // The front portrait, profile and rear views share these landmarks.
 // Each row gives height from the crown, half-width and the two profile edges.
 const skull=[
-  [56,4,460,468],[76,134,310,615],[112,211,238,723],
-  [152,261,184,788],[227,299,160,838],[295,297,173,845],
-  [348,275,228,830],[390,244,253,816],[433,211,258,797],
-  [463,208,267,771],[512,209,254,744],[549,204,247,717],
-  [578,192,229,692],[610,179,223,666],[645,155,234,630],
-  [673,126,221,555],[699,90,225,440],[714,48,262,365],[721,2,313,319]
+  [49,3,492,498],[74,121,326,641],[112,199,239,733],
+  [163,255,184,799],[222,281,167,828],[284,287,181,839],
+  [342,275,229,833],[394,249,253,814],[433,227,258,798],
+  [463,221,267,788],[512,215,254,767],[549,207,247,747],
+  [578,202,229,726],[610,195,223,704],[645,182,234,689],
+  [682,174,216,686],[708,168,237,685],[723,166,281,689],
+  [731,165,338,694],[756,166,364,704],[802,176,376,731],[898,236,357,787]
 ]
 function surface(cols,rows,shape){
   const geo=new T.PlaneGeometry(1,1,cols,rows)
@@ -34,15 +35,17 @@ function headSurface(){
     const h=T.MathUtils.lerp(skull[j][0],skull[j+1][0],k-j)/1000
     const radii=profile.getPoint(t)
     const {x:w,y:f,z:b}=radii.multiplyScalar(.001)
-    const x=w*sin(a),c=cos(a)
+    const c=cos(a)
     const hair=1-T.MathUtils.smoothstep(h,.28,.46)
-    const curl=hair*(.006*sin(18*a+43*h)+.005*sin(33*a-35*h)+.004*sin(49*a+11*h))*sin(t*pi)
+    const curl=hair*(.01*sin(8*a+31*h)+.007*sin(18*a+43*h)+.004*sin(33*a-35*h))*sin(t*pi)
+    const x=(w+curl)*sin(a)
     const nose=exp(-((h-.52)**2)/.0018-((x/.055)**2))
     const bridge=exp(-((h-.48)**2)/.0022-((x/.027)**2))
     const cheeks=exp(-((h-.52)**2)/.003-(((abs(x)-.109)/.057)**2))
     const z=.55-(f+b)*.5+(b-f)*.5*c+curl*c+Math.max(c,0)*(.064*nose+.016*bridge+.023*cheeks)
-    const nape=.082*T.MathUtils.smoothstep(h,.45,.625)*T.MathUtils.smoothstep(-z,-.08,.095)
-    return [x+curl*sin(a),.5-h-nape,z,h,c]
+    // Carry the hairline, jaw and nape down to the collar on one surface.
+    const wave=hair*(.013*sin(a*5+23*h)+.016*sin(a-8*h))*sin(t*pi)
+    return [x+.024*hair,.5-h+wave,z,h,c]
   })
 }
 
@@ -69,9 +72,10 @@ const headShader=`
   varying vec3 local,n,view;
   void main(){
     float y=st.x;
+    float taper=mix(y*.973,.65+.54*(y-.61),smoothstep(.51,.7,y));
     vec3 profile=texture2D(turn,vec2((.55-local.z)*.5,1.-y*1.035)).rgb;
-    vec3 back=texture2D(turn,vec2(.743-local.x*.511,1.-y*.973)).rgb;
-    vec3 ink=mix(profile,back,smoothstep(.16,.64,-st.y));
+    vec3 back=texture2D(turn,vec2(.743-local.x*.511,1.-taper)).rgb;
+    vec3 ink=mix(profile,back,smoothstep(.25,.7,-st.y));
     float rim=max(0.,1.-abs(dot(normalize(n),normalize(view))));
     gl_FragColor=vec4(ink*1.24+vec3(.51,.72,.035)*pow(rim,3.)*.33,1.);
   }`
@@ -88,26 +92,26 @@ const clothShader=`
     float rim=1.-min(1.,abs(dot(N,V)));
     float key=.5+.5*dot(N,normalize(vec3(-.72,.8,.52)));
     vec3 lime=vec3(.82,.98,.04);
-    vec2 grid=st*vec2(68.,73.);
-    float grain=fract(sin(dot(floor(grid),vec2(19.13,31.17)))*5174.);
-    float d=length(fract(grid)-.5+(grain-.5)*vec2(.175,.237));
-    float aa=clamp(length(fwidth(grid))*.24,.04,.28);
-    float dots=(1.-smoothstep(.22-aa,.22+aa,d))*(.47+.53*grain);
-    vec3 shade=pigment*(.21+.39*key+1.76*dots);
+    vec2 grid=st*vec2(76.,112.);
+    vec2 grain=fract(sin(dot(floor(grid),vec2(19.13,31.17))+vec2(0.,2.3))*5174.);
+    float d=length(fract(grid)-.5+(grain-.5)*.58);
+    float pixel=length(fwidth(grid));
+    float aa=clamp(pixel*.24,.04,.28);
+    float dots=(1.-smoothstep(.22-aa,.22+aa,d))*(.47+.53*grain.x);
+    dots=mix(dots,.115,smoothstep(.68,1.4,pixel));
+    vec3 shade=pigment*(.14+.69*key*key+.98*dots);
     if(pigment.r<0.){
-      // Wrap the matching front and back knit around one seam.
-      float u=.5-.246*sin(st.x*6.283185);
-      float panel=step(.25,abs(st.x-.5));
-      vec3 knit=texture2D(shirt,vec2((u+panel)*.5,1.-(.066+.89*st.y))).rgb;
-      shade=vec3(.009,.012,.008)+knit*(1.08+.58*key);
+      // Project the knit across chest and sleeves at the same stitch size.
+      float panel=smoothstep(-.12,.12,.124*local.y-local.z);
+      float neckline=(1.-panel)*(1.-smoothstep(.32,.68,abs(local.x)));
+      vec2 uv=vec2(.25+.174*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
+      vec3 knit=mix(texture2D(shirt,uv).rgb,texture2D(shirt,uv+vec2(.5,0.)).rgb,panel);
+      shade=vec3(.009,.012,.008)+knit*(.76+.95*key)+lime*.11*rim*rim*key;
     }
-    shade+=lime*(.054*dots+.105*key*dots+rim*rim*(.035+.67*dots));
-    if(pigment.r<0.){
-      shade*=1.-smoothstep(.69,.93,local.y)*.35;
-    }
+    shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     // Continue the sloping shoulder line beneath the original crew neck.
     float x=abs(offset.x);
-    float edge=max(.421-.132*smoothstep(.048,.244,x),.132+.596*min(x,.49));
+    float edge=max(.421-.132*smoothstep(.048,.244,x),.132+.596*min(x,.4)+.19*max(x-.4,0.));
     float join=-offset.y-edge;
     if(join<-.014)discard;
     gl_FragColor=vec4(shade*reveal*smoothstep(-.014,.065,join),1.);
@@ -160,41 +164,38 @@ export function seatedBody(turn,shirt,portrait){
   }
   const fabric=material([-1,0,0]),black=material([.022,.024,.019])
   const panel=material([.07,.08,.073])
-  const skin=material([.395,.221,.083]),sole=material([.34,.39,.42])
+  const skin=material([.375,.213,.067]),sole=material([.34,.39,.42])
   const metal=material([.48,.49,.14])
   for(const sign of [-1,1]){
     const x=sign*.204
     cord(rear,metal,[[sign*.158,.066,.164],[x,.061,.099],[x*1.04,.055,.035],[x*1.03,.048,-.022],[x,.015,-.043]],.0025)
   }
-  rear.scale.setScalar(1.23)
-  limb(rear,material([.26,.139,.068]),[[0,-.368,-.033],[0,-.245,-.022],[0,.01,.044]],[.17,.149,.137])
-
   const torso=new T.CatmullRomCurve3([
-    [.19,.938,.213],[.368,.791,.236],[.547,.683,.264],[.603,.521,.301],
-    [.561,.343,.313],[.533,.074,.307],[.549,-.236,.329],[.56,-.546,.327],[.54,-.642,.307]
+    [.185,1.003,.221],[.382,.901,.265],[.64,.813,.307],[.719,.652,.364],
+    [.694,.408,.39],[.652,.119,.381],[.628,-.216,.378],[.62,-.546,.361],[.584,-.642,.33]
   ].map(vec))
   const chest=surface(116,96,(a,t)=>{
     const {x:w,y,z:d}=torso.getPointAt(t)
     const sides=sin(a)**2
     const folds=.009*sin(15*a+3*t)+.006*sin(30*t+3*sin(4*a))+.009*sin(18*a-9*t)
-    const bulge=folds*(.15+sides)
-    const collar=.18*exp(-t*17)*Math.max(0,cos(a))
-    return [(w+bulge)*sin(a),y-collar,(d+bulge)*cos(a)+.067*y,.5+a/(2*pi),t]
+    const bulge=folds*(.15+sides)*T.MathUtils.smoothstep(t,0,.16)
+    const collar=.129*exp(-t*17)*Math.max(0,cos(a))
+    return [(w+bulge)*sin(a),y-collar,(d+bulge)*cos(a)+.124*y,.5+a/(2*pi),t]
   })
   mesh(body,chest,fabric)
   ellipsoid(body,black,[0,-.535,.02],.54,.256,.347)
   for(const s of [-1,1]){
-    const elbow=[s*.847,.116,.23]
+    const elbow=[s*.972,.142,.235]
     const wrist=s<0?[-1.17,.167,.942]:[.499,.19,.925]
     // A tapered sleeve curves out of the shoulder into the bent upper arm.
-    const sleeve=[s*.744,.291,.152]
-    limb(body,black,[[s*.382,.651,.011],[s*.556,.546,.035],[s*.669,.421,.089],sleeve],
-      [.114,.192,.186,.174,.167],.04)
-    limb(body,black,[[s*.726,.328,.132],sleeve],[.171,.173,.169])
+    const sleeve=[s*.858,.319,.156]
+    limb(body,fabric,[[s*.46,.71,.056],[s*.672,.623,.069],[s*.789,.48,.11],sleeve],
+      [.118,.209,.22,.207,.193],.035)
+    limb(body,black,[[s*.84,.361,.142],sleeve],[.198,.203,.197])
     const mid=vec(elbow).lerp(vec(wrist),.5)
-    mid.y=.117
-    limb(body,skin,[[s*.693,.408,.092],sleeve,elbow,mid.toArray(),wrist],
-      [.153,.145,.141,.134,.128,.107,.084,.073])
+    mid.y=.138
+    limb(body,skin,[[s*.79,.46,.11],sleeve,elbow,mid.toArray(),wrist],
+      [.171,.169,.157,.153,.14,.119,.092,.077])
     if(s>0)limb(body,black,[vec(wrist).lerp(mid,.16).toArray(),wrist],[.093,.088])
     const x=s<0?-1.227:.447
     const palm=[x,.207,1.104]

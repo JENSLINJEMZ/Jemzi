@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import {Group,Texture,Vector3} from 'three'
+import {Box3,Group,Texture,Vector3} from 'three'
 import {figure} from './figure.js'
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
@@ -20,6 +20,23 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(face.geometry.drawRange.count,627**2)
     const axis=face.getWorldDirection(new Vector3())
     assert.ok(axis.dot(eye.clone().sub(face.position).normalize())>.99999)
+  }
+  draw(16,0,0,0,renderer,{x:0,y:0,active:0},eye,0)
+  const shoulders=new Box3(),head=new Box3(),v=new Vector3()
+  room.updateMatrixWorld()
+  room.traverseVisible(part=>{
+    if(!part.isMesh)return
+    const points=part.geometry.attributes.position
+    for(let i=0;i<points.count;i++){
+      v.fromBufferAttribute(points,i).applyMatrix4(part.matrixWorld)
+      if(v.y>1.1)head.expandByPoint(v)
+      if(v.y>.5&&v.y<.8)shoulders.expandByPoint(v)
+    }
+  })
+  // The hair spans 63% of the square cover art.
+  for(const width of [head.getSize(v).x,face.material.uniforms.width.value*.63]){
+    const ratio=shoulders.getSize(v).x/width
+    assert.ok(ratio>2.6&&ratio<3.5,`Shoulder to head width ratio ${ratio}`)
   }
 })
 

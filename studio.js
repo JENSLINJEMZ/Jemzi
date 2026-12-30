@@ -165,7 +165,7 @@ export function studio(screen,city,art,turn,shirt) {
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
     // Keep the neckline on the shoulders as the camera rises over the desk.
-    const rise=.159*smooth(p,.45,2.74)*(1-smooth(p,3.55,5))
+    const rise=.06*smooth(p,.45,2.74)*(1-smooth(p,3.55,5))
     aim.y+=rise+.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
     avatar(p,x,y,time,renderer,pointer,point,rise)
     const read=smooth(p,18.4,24)
