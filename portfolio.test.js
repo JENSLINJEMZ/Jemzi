@@ -14,6 +14,14 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.equal(garment.material.transparent,false)
   assert.equal(garment.material.uniforms.time,face.material.uniforms.time)
   assert.equal(garment.material.uniforms.reveal,face.material.uniforms.reveal)
+  const {press,uv}=garment.geometry.attributes
+  const contacts=new Set()
+  for(let i=0;i<press.count;i++){
+    if(press.getY(i)<.95)continue
+    assert.ok(uv.getY(i)>.1&&uv.getY(i)<.15,'only the fingertips depress the keys')
+    contacts.add(press.getX(i))
+  }
+  assert.equal(contacts.size,8,'four separate keystrokes on each hand')
   const sleeves=[]
   room.traverse(part=>{
     if(part.material?.uniforms.sleeve?.value)sleeves.push(part)

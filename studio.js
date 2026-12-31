@@ -36,7 +36,7 @@ export function studio(screen,city,art,turn,shirt,front) {
     return add(parent,geometry,m,x,y,z)
   }
   function oval(m,x,y,z,w,h,d){
-    const o=add(room,new T.SphereGeometry(1,40,24),m,x,y,z)
+    const o=add(station,new T.SphereGeometry(1,40,24),m,x,y,z)
     o.scale.set(w,h,d)
     return o
   }
@@ -71,16 +71,19 @@ export function studio(screen,city,art,turn,shirt,front) {
   lamp(0x96b377,19,0,3.5,-2)
   lamp(lime,2,0,.2,3.2)
   lamp(lime,4,-.65,2.1,2)
+  // The front pose already includes the desktop, keyboard and mouse.
+  const station=new T.Group()
+  room.add(station)
   const desk=new T.MeshStandardMaterial({color:0x0a0c0b,roughness:.18,bumpMap:weave,bumpScale:.001})
-  bar(room,desk,.32,-.14,.5,8.34,.27,3,.07)
-  bar(room,glow,.32,-.15,.5,8.35,.012,3.01)
+  bar(station,desk,.32,-.14,.5,8.34,.27,3,.07)
+  bar(station,glow,.32,-.15,.5,8.35,.012,3.01)
   const pad=panel(1024,360)
   pad.box(0,0,1024,360,'#151817')
   for(let i=0;i<1024;i+=24)pad.box(i,10,2,i%96===0?16:6,'#868b7a')
   pad.text('// JEMZ',840,330,'#c1ff0a',30)
-  const mat=add(room,new T.PlaneGeometry(3.67,1.29),new T.MeshBasicMaterial({map:texture(pad.canvas)}),.26,.005,1.21)
+  const mat=add(station,new T.PlaneGeometry(3.67,1.29),new T.MeshBasicMaterial({map:texture(pad.canvas)}),.26,.005,1.21)
   mat.rotation.x=-Math.PI/2
-  for(const x of [-3.45,4.09])bar(room,steel,x,-1.4,.5,.23,2.4,2.6)
+  for(const x of [-3.45,4.09])bar(station,steel,x,-1.4,.5,.23,2.4,2.6)
   for(let i=0;i<5;i++){
     const x=i*.21-.6
     cable([[x,.95,-.12],[x*.5,.13,-.2],[x*.95,.025,-.5],[x+.62,.02,-.8],[x+.8,-.35,-1.12],[x+.68,-2,-1.28]])
@@ -96,11 +99,11 @@ export function studio(screen,city,art,turn,shirt,front) {
   alienware(main,screenMap)
   alienware(vertical,texture(codeScreen()),true)
   // Backlit keyboard with one instanced key mesh.
-  bar(room,black,0,.045,1.16,1.7,.09,.58,.04)
-  bar(room,glow,0,.093,1.16,1.64,.012,.54)
+  bar(station,black,0,.045,1.16,1.7,.09,.58,.04)
+  bar(station,glow,0,.093,1.16,1.64,.012,.54)
   const keys=new T.InstancedMesh(new T.BoxGeometry(.087,.064,.088),black,80)
   for(let i=0;i<80;i++)keys.setMatrixAt(i,new T.Matrix4().makeTranslation((i%16-7.5)*.102,.13,.95+Math.floor(i/16)*.105))
-  room.add(keys)
+  station.add(keys)
   oval(black,1.24,.056,1.25,.16,.08,.25)
   const pc=cabinet(room)
   pc.group.position.set(3.18,0,.26)
@@ -166,6 +169,7 @@ export function studio(screen,city,art,turn,shirt,front) {
     backdrop.material.color.setScalar(.006+.233*smooth(p,3.3,6))
     seams.material.opacity=smooth(p,5,6)
     trim.visible=p>5
+    station.visible=p>=4.25
     seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)

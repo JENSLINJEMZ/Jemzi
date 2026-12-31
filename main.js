@@ -159,7 +159,8 @@ function frame(now){
   if(playing&&!draw)return
   if(playing){
     const reading=(p>27&&p<40)||(p>44&&p<55)
-    p=Math.min(100,p+dt*(reading?1.65:2.8))
+    const typing=smooth(p,2.05,2.7)*(1-smooth(p,3.61,3.99))
+    p=Math.min(100,p+dt*(reading?1.65:2.8-2.2*typing))
     seek(p)
     if(p===100)stop()
   }else if(jump){
