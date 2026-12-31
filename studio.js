@@ -132,8 +132,8 @@ export function studio(screen,city,art,turn,shirt) {
     [.08,1.62,-4.21, 0,1.05,-.24],
     [2.56,2.37,-4.85, 0,.87,.41],
     [6.46,2.72,2.58, 2.1,1.02,.77],
-    [3.39,1.65,3.7, 2.81,1.12,.54],
-    [1.98,2.14,5.09, -.24,1.22,1.05],
+    [4.15,1.84,4.3, 1.55,1.12,.65],
+    [1.89,2.02,4.85, .28,1.21,.84],
     [.66,1.67,2.74, .15,1.31,.19],
     [.51,1.45,1.76, 0,1.26,0],
     [0,1.26,1.53, 0,1.26,0]
@@ -146,12 +146,17 @@ export function studio(screen,city,art,turn,shirt) {
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
     const home=1-smooth(p,0,6)
-    const t=p<7?.3*smooth(p,0,7):.3+.7*smooth(p,7,25)
+    // Spend more scroll on the turn, then rejoin the monitor shot at its original cue.
+    const dolly=p-1.15*smooth(p,14,18)*(1-smooth(p,19,24))
+    const t=p<7?.3*smooth(p,0,7):.3+.7*smooth(dolly,7,25)
     if(screen.paint(p))screenMap.needsUpdate=true
     pc.animate(time)
     if(w!==innerWidth||h!==innerHeight){
       w=innerWidth
       h=innerHeight
+      const crop=Math.max(0,1.25-camera.aspect)
+      focus.points[6].x=path[6][3]+1.32*crop
+      focus.points[7].x=path[7][3]-.58*crop
       const img=art.image
       offsetX=w/2-img.offsetLeft
       offsetY=h/2-img.offsetTop
@@ -167,7 +172,7 @@ export function studio(screen,city,art,turn,shirt) {
     // Keep the neckline on the shoulders as the camera rises over the desk.
     const rise=.06*smooth(p,.45,2.74)*(1-smooth(p,3.55,5))
     aim.y+=rise+.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
-    const read=smooth(p,18.4,24)
+    const read=smooth(dolly,18.4,24)
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)
     const zoom=smooth(p,41.4,45.25)

@@ -172,7 +172,10 @@ function frame(now){
     if(still||Math.abs(diff)<.012){
       if(!diff&&!dirty&&(still||p>=26&&p<42))return
       p=progress()
-    }else p+=diff*(1-Math.exp(-dt*10))
+    }else{
+      const orbit=smooth(p,12,14)*(1-smooth(p,18.5,21))
+      p+=diff*(1-Math.exp(-dt*(10-5.5*orbit)))
+    }
   }
   dirty=false
   const time=still?0:now*.001
