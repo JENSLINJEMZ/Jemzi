@@ -93,8 +93,8 @@ function typingPose(front,uniforms){
   }))
 }
 
-export function figure(room,art,shirt,center,frontArt,sideArt,mark){
-  const {body,hood,clock,lift,fingers}=seatedBody(shirt,sideArt,mark)
+export function figure(room,art,center,frontArt,sideArt,mark){
+  const {body,hood,clock,lift,fingers}=seatedBody(sideArt,mark)
   const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
     trail:{value:trail},time:clock,turn:{value:new T.Vector2()},reveal:{value:0},
@@ -175,7 +175,7 @@ export function figure(room,art,shirt,center,frontArt,sideArt,mark){
     clock.value=time
     lift.value=breath
     hood.position.set(0,center.y-.062+breath,.262+.5*breath)
-    hood.rotation.x=.178+.018*Math.sin(time*.79)
+    hood.rotation.x=.06+.018*Math.sin(time*.79)
     if(body.visible){
       const beat=time*5.5+.25*Math.sin(time*3)
       fingers.forEach((digit,i)=>{
