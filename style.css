@@ -19,9 +19,9 @@ a:hover,button:hover,h2 span,.lime,.eyebrow,.meter strong{color:var(--lime)}
 #cover img{position:absolute;left:72.2%;top:50%;translate:-50% -50%;width:min(56vw,82vh);mix-blend-mode:screen}
 .immersive #cover img{visibility:hidden}
 .immersive #cover{background:linear-gradient(90deg,#020302 4%,#02030275 40%,transparent 65%)}
-.immersive #cover:after{background:linear-gradient(0deg,#020302d9,transparent 18%)}
+.immersive #cover:after{background:linear-gradient(0deg,#0203025c,transparent 12%)}
 @media(max-aspect-ratio:4/5){
- .immersive #cover:after{background:linear-gradient(0deg,#020302 38%,transparent 62%)}
+ .immersive #cover:after{background:linear-gradient(0deg,#020302cc 35%,transparent 56%)}
  .immersive #cover{background:none}
 }
 #cover:after,#stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#020302c9,rgba(2,3,2,.64) 25%,transparent 49%)}

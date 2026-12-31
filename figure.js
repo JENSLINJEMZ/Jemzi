@@ -36,10 +36,11 @@ export function figure(room,art,turn,shirt,center){
         tint*=1.+thread*.16*sin(1.23*time+q.y*34.+column*7.);
         vec2 head=(q-vec2(0.,.095))*vec2(3.35,2.8);
         float z=.18*exp(-dot(head,head))+.032*exp(-dot(q,q)*120.);
-        z+=.29*smoothstep(.16,.38,-q.y)*smoothstep(1.82,2.12,distanceToEye);
+        // Keep the collar in front of the solid shirt even on the first scroll tick.
+        z+=.29*smoothstep(.16,.38,-q.y);
         // Undo perspective at the opening camera, retaining depth for the turn.
         vec3 v=vec3(q*width*(1.-z/distanceToEye),z);
-        v.xy+=z*(turn-vec2(.08,.13))*.28;
+        v.xy+=z*(turn-vec2(.08,.13))*.28*(1.-smoothstep(.16,.33,-q.y));
         float seed=fract(sin(dot(q,vec2(33.,16.)))*5286.);
         vec4 mv=modelViewMatrix*vec4(v,1.);
         vec4 clip=projectionMatrix*mv;

@@ -133,16 +133,22 @@ const clothShader=`
         vec2 uv=vec2(.25+.156*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
         knit=mix(texture2D(shirt,uv).rgb,texture2D(shirt,uv+vec2(.5,0.)).rgb,panel);
       }
-      shade=vec3(.012,.016,.012)+knit*(.52+1.42*key)+lime*.18*rim*rim*key;
-      shade+=lime*binary(st)*(1.-rim*rim);
+      // Opaque charcoal under the emissive weave, with soft grazing light on the folds.
+      float diffuse=key*key*key;
+      float sheen=rim*rim*(.3+.7*key);
+      vec3 cotton=vec3(.003,.0035,.004)+vec3(.027,.023,.013)*diffuse;
+      cotton+=vec3(.035,.047,.012)*sheen;
+      shade=linearToOutputTexel(vec4(cotton,1.)).rgb;
+      shade+=knit*(.5+.81*key)+lime*binary(st)*(1.-rim*rim);
+    }else{
+      shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     }
-    shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     // Continue the sloping shoulder line beneath the original crew neck.
     float x=abs(offset.x);
     float edge=max(.421-.132*smoothstep(.048,.244,x),.132+.596*min(x,.4)+.34*max(x-.4,0.));
     float join=-offset.y-edge;
-    if(join<-.014)discard;
-    gl_FragColor=vec4(shade*reveal*smoothstep(-.014,.065,join),1.);
+    if(join<-.016)discard;
+    gl_FragColor=vec4(shade*reveal*smoothstep(-.016,.021,join),1.);
   }`
 
 function mesh(parent,geometry,material,at=[0,0,0]){
@@ -213,7 +219,8 @@ export function seatedBody(turn,shirt,portrait){
     const {x:w,y,z:d}=torso.getPointAt(t)
     const sides=sin(a)**2
     const folds=.009*sin(15*a+3*t)+.006*sin(30*t+3*sin(4*a))+.009*sin(18*a-9*t)
-    const bulge=folds*(.4+sides)*T.MathUtils.smoothstep(t,0,.16)
+    const creases=.012*sin(36*t+4*sides+2*sin(5*a))*T.MathUtils.smoothstep(t,.24,.68)
+    const bulge=(folds*(.4+sides)+creases)*T.MathUtils.smoothstep(t,0,.16)
     const collar=.129*exp(-t*17)*Math.max(0,cos(a))
     return [(w+bulge)*sin(a),y-collar,(d+bulge)*cos(a)+.124*y,.5+a/(2*pi),t]
   })
@@ -243,7 +250,7 @@ export function seatedBody(turn,shirt,portrait){
     }
     cord(body,skin,[[x-.085*s,rest+.04,1.04],[x-.125*s,rest+.031,1.132],[x-.134*s,rest,1.197]],.03)
     const knee=[s*.425,-.573,1.178]
-    limb(body,black,[[s*.32,-.54,.04],[s*.358,-.547,.68],knee],[.337,.298,.258,.237],.022)
+    limb(body,black,[[s*.294,-.597,.04],[s*.358,-.596,.68],knee],[.273,.254,.244,.237],.022)
     ellipsoid(body,black,knee,.239,.234,.235)
     limb(body,black,[knee,[s*.445,-1.314,1.126],[s*.441,-2.198,1.253]],[.238,.21,.215,.169,.142],.031)
     ellipsoid(body,panel,[s*.443,-2.217,1.391],.18,.161,.375)

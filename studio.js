@@ -167,7 +167,6 @@ export function studio(screen,city,art,turn,shirt) {
     // Keep the neckline on the shoulders as the camera rises over the desk.
     const rise=.06*smooth(p,.45,2.74)*(1-smooth(p,3.55,5))
     aim.y+=rise+.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
-    avatar(p,x,y,time,renderer,pointer,point,rise)
     const read=smooth(p,18.4,24)
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)
@@ -178,6 +177,7 @@ export function studio(screen,city,art,turn,shirt) {
     aim.x+=offset
     aim.y-=zoom*.198
     point.z=T.MathUtils.lerp(point.z,.044,zoom)
+    avatar(p,x,y,time,renderer,pointer,point,rise)
     camera.position.copy(point)
     camera.lookAt(aim)
     const width=narrow?1.88+menu*.34:4.67

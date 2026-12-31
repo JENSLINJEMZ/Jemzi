@@ -15,6 +15,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   })
   assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
+    assert.equal(sleeve.material.transparent,false)
     const bounds=new Box3().setFromObject(sleeve)
     assert.ok(bounds.max.y>.75&&bounds.min.z<1.7,'fabric extends from shoulder to cuff')
     assert.equal(sleeve.material.uniforms.time,face.material.uniforms.time)
@@ -93,6 +94,11 @@ test('production tour, navigation and fallback', async t => {
     assert.match(await portrait.getAttribute('src'),/binary-rain\.png$/)
     assert.equal(await portrait.evaluate(img=>img.naturalWidth),1254)
     assert.equal(await portrait.isVisible(),fallback)
+    if(mode==='phone'){
+      await page.evaluate(()=>scrollTo(0,(document.body.offsetHeight-innerHeight)*.028))
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#home')).visibility==='hidden')
+      await page.evaluate(()=>scrollTo(0,0))
+    }
     if(!mobile){
       await page.reload({waitUntil:'networkidle'})
       await page.waitForSelector('body.immersive #world canvas')

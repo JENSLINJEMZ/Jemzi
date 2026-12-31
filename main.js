@@ -185,7 +185,7 @@ function frame(now){
   const i=p<4?0:p<48?1:p<56?2:p<91?3:4
   if(i!==current)chapter(i)
   const alpha=[
-    1-smooth(p,0,3.9),
+    1-smooth(p,0,innerWidth/innerHeight<.8?2.45:3.9),
     smooth(p,4,7)*(1-smooth(p,43,46)),
     smooth(p,47.6,49.4)*(1-smooth(p,54.5,56)),
     smooth(p,55.8,58)*(1-smooth(p,88,91)),
