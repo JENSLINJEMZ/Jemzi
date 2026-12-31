@@ -10,7 +10,7 @@ Use Node.js 24 and npm. Run `npm ci` once and `npm run dev` to start Vite. Run `
 
 The cover uses the GitHub handle as a display name. The About section and contact links use the [public profile README](https://github.com/JENSLINJEMZ/JENSLINJEMZ/blob/main/README.md). The English project descriptions summarize [Sudo Society](https://github.com/JENSLINJEMZ/sudo_society_beta), [ScreenSYNC](https://github.com/JENSLINJEMZ/ScreenSYNC), [Nebula](https://github.com/JENSLINJEMZ/Nabula) and [ORBits](https://github.com/JENSLINJEMZ/Orbix). Edit the copy and links in `index.html`. They are a snapshot and do not require a GitHub token.
 
-The homepage samples Jenslin's Binary Rain portrait (`public/binary-rain.png`) into interactive particles above the collar. The front outfit uses his full-length artwork (`public/front.png`) on a curved surface attached to the portrait. The same two images form the cover while loading and in browsers without WebGL.
+The homepage opens with Jenslin's full Binary Rain portrait (`public/binary-rain.png`), including the particle shoulders. This is also the loading and non-WebGL cover. Scrolling reveals the long sleeves from `public/front.png` on a curved surface attached to the portrait, starting at the collar.
 
 The face, hair, glasses and front outfit stay together until the monitor blocks the view. Small strings of binary digits drift along the fabric and stay still in reduced-motion mode. The separate seated model in `seated.js` only appears once the monitor hides the front view. It uses an estimated hair and head shape. The side and back reference, shirt texture, skyline and loft window are AI-generated artwork.
 

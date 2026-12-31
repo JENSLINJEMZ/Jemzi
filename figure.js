@@ -5,6 +5,14 @@ import {seatedBody} from './seated.js'
 // The opening lens fits this same head to the cover, independent of body scale.
 export const portraitSize=1.15
 
+// Use the same moving edge for the particle shoulders and the fabric beneath them.
+const neckline=`
+  uniform float reveal;
+  float fabricAt(float row){
+    float delay=.55*smoothstep(430.,1300.,row);
+    return smoothstep(406.,438.,row)*smoothstep(delay,delay+.45,reveal);
+  }`
+
 // The jaw in the 1086 × 1448 reference meets the portrait at y=425.
 function frontShirt(front,uniforms){
   const geo=new T.PlaneGeometry(1,1,96,96)
@@ -19,7 +27,7 @@ function frontShirt(front,uniforms){
     position.setXYZ(i,x*portraitSize,y*portraitSize,z)
   }
   return new T.Mesh(geo,new T.ShaderMaterial({
-    uniforms:{front:{value:front},time:uniforms.time,turn:uniforms.turn,distanceToEye:uniforms.distanceToEye},
+    uniforms:{front:{value:front},reveal:uniforms.reveal,time:uniforms.time,turn:uniforms.turn,distanceToEye:uniforms.distanceToEye},
     vertexShader:`
       uniform float distanceToEye;
       uniform vec2 turn;
@@ -32,6 +40,7 @@ function frontShirt(front,uniforms){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
       }`,
     fragmentShader:`
+      ${neckline}
       uniform sampler2D front;
       uniform float time;
       varying vec2 st;
@@ -43,7 +52,7 @@ function frontShirt(front,uniforms){
         vec2 coord=st+vec2(0.,drift*.004*sin(time*.82+step(550.,px.x)*3.));
         vec3 ink=texture2D(front,coord).rgb;
         if(ink.g<.009)discard;
-        gl_FragColor=vec4(ink*smoothstep(406.,438.,px.y),1.);
+        gl_FragColor=vec4(ink*fabricAt(px.y),1.);
       }`
   }))
 }
@@ -52,13 +61,14 @@ export function figure(room,art,turn,shirt,center,frontArt){
   const {body,rear,clock,lift}=seatedBody(turn,shirt)
   const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
-    trail:{value:trail},time:clock,turn:{value:new T.Vector2()},
+    trail:{value:trail},time:clock,turn:{value:new T.Vector2()},reveal:{value:0},
     ratio:{value:1},resolution:{value:1},influence:{value:0},
     art:{value:art},width:{value:portraitSize},distanceToEye:{value:1}
   }
   const face=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
+      ${neckline}
       uniform float time, ratio, resolution, influence;
       uniform sampler2D art;
       uniform float width, distanceToEye;
@@ -71,7 +81,12 @@ export function figure(room,art,turn,shirt,center,frontArt){
         tint=texelFetch(art,pixel,1).rgb;
         if(tint.g<.035){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
         vec2 q=uv-.5;
-        tint*=1.-smoothstep(406.,438.,300.-q.y*580.);
+        // Settle the wider particle shoulders onto the shirt seam before it lights up.
+        float settle=smoothstep(0.,.18,reveal)*smoothstep(.155,.235,-q.y);
+        q.x*=1.-.055*settle;
+        float shoulder=smoothstep(.06,.18,abs(q.x))*(1.-smoothstep(.21,.38,abs(q.x)));
+        q.y-=(.028+.033*q.x)*settle*shoulder;
+        tint*=1.-fabricAt(300.-q.y*580.);
         vec2 head=(q-vec2(0.,.095))*vec2(3.35,2.8);
         float z=.18*exp(-dot(head,head))+.032*exp(-dot(q,q)*120.);
         // Undo perspective at the opening camera, retaining depth for the turn.
@@ -111,9 +126,9 @@ export function figure(room,art,turn,shirt,center,frontArt){
   }))
   // Each vertex samples one pixel of the first half-size mip level.
   const samples=Math.floor(art.image.naturalWidth/2)
-  const firstRow=Math.floor(samples*(.5-138/580))
-  face.geometry.setDrawRange(firstRow*samples,(samples-firstRow)*samples)
-  face.add(frontShirt(frontArt,uniforms))
+  face.geometry.setDrawRange(0,samples*samples)
+  const garment=frontShirt(frontArt,uniforms)
+  face.add(garment)
   face.frustumCulled=false
   face.position.copy(center)
   room.add(face,body)
@@ -130,7 +145,8 @@ export function figure(room,art,turn,shirt,center,frontArt){
     rear.rotation.x=.035+.012*Math.sin(time*.79)
     if(!front){last=-1;return}
 
-    // Preserve the original projection and every particle ID as the dolly rises.
+    uniforms.reveal.value=smooth(p,.08,2.45)
+    garment.visible=uniforms.reveal.value>0
     // Pull back along the sightline so the desk stays in front of the waist.
     const pull=smooth(p,.4,3.6)
     face.position.copy(center)

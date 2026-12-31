@@ -15,12 +15,9 @@ a:hover,button:hover,h2 span,.lime,.eyebrow,.meter strong{color:var(--lime)}
 #stage,#world,#cover,#weather,#shade,#world>canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #stage{overflow:hidden;background:#020402 url(/window.webp) center/cover}
 .immersive #stage{background:#020302}
-#cover{background:#020302;--portrait:min(56vw,82vh)}
-#cover img,#cover:before{position:absolute;left:72.2%;top:50%;mix-blend-mode:screen}
-/* Match the portrait and collar in figure.js before WebGL takes over. */
-#cover img{translate:-50% -50%;width:var(--portrait);mask-image:linear-gradient(black 68.3%,transparent 73.8%)}
-#cover:before{content:"";width:calc(var(--portrait)*1086/580);aspect-ratio:1086/1448;translate:-51% -20.72%;background:url(/front.png) center/cover;mask-image:linear-gradient(transparent 28%,black 30.25%)}
-.immersive #cover img,.immersive #cover:before{visibility:hidden}
+#cover{background:#020302}
+#cover img{position:absolute;left:72.2%;top:50%;translate:-50% -50%;width:min(56vw,82vh);mix-blend-mode:screen}
+.immersive #cover img{visibility:hidden}
 .immersive #cover{background:linear-gradient(90deg,#020302 4%,#02030275 40%,transparent 65%)}
 .immersive #cover:after{background:linear-gradient(0deg,#0203025c,transparent 12%)}
 @media(max-aspect-ratio:4/5){
@@ -107,8 +104,7 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 }
 @media(max-aspect-ratio: 4/5),(max-width:700px){
  :root{--edge:6vw;--safe:3.5svh}
- #cover{--portrait:min(99vw,45svh)}
- #cover img,#cover:before{left:50%;top:28%}
+ #cover img{left:50%;top:28%;width:min(99vw,45svh)}
  #cover:after{background:linear-gradient(0deg,#040504 27%,transparent 63%),linear-gradient(90deg,#0006,transparent)}
  header{top:2.4svh}
  .brand{font-size:16px}
@@ -142,8 +138,7 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 }
 @media(max-height:550px) and (orientation:landscape){
  #home{bottom:auto;top:50%;translate:0 -50%}
- #cover{--portrait:min(56vw,82vh)}
- #cover img,#cover:before{left:72.2%;top:50%}
+ #cover img{left:72.2%;top:50%;width:min(56vw,82vh)}
  #cover:after{background:linear-gradient(90deg,#030503e6,transparent 70%)}
  header{top:7px}footer{bottom:6px}.git{padding:6px}
  h1 svg{width:70vh}h1{margin-top:12px}.primary{margin-top:14px;padding:9px 14px}

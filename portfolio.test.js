@@ -13,6 +13,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
   assert.equal(garment.material.transparent,false)
   assert.equal(garment.material.uniforms.time,face.material.uniforms.time)
+  assert.equal(garment.material.uniforms.reveal,face.material.uniforms.reveal)
   const sleeves=[]
   room.traverse(part=>{
     if(part.material?.uniforms.sleeve?.value)sleeves.push(part)
@@ -33,12 +34,17 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(face.visible,p<5)
     const visible=[]
     room.traverseVisible(o=>visible.push(o))
-    assert.equal(visible.includes(garment),p<5)
+    assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)
     const {start,count}=face.geometry.drawRange
-    assert.ok(start>0&&start+count===627**2,'skip the old shirt and keep the original face samples')
+    assert.equal(start,0)
+    assert.equal(count,627**2,'keep every particle of the opening portrait')
+    const reveal=face.material.uniforms.reveal.value
+    if(p===0)assert.equal(reveal,0)
+    else if(p<2)assert.ok(reveal>0&&reveal<1)
+    else assert.equal(reveal,1)
     const axis=face.getWorldDirection(new Vector3())
     assert.ok(axis.dot(eye.clone().sub(face.position).normalize())>.99999)
   }
