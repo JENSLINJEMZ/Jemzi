@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art,turn,shirt) {
+export function studio(screen,city,art,turn,shirt,front) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -141,7 +141,7 @@ export function studio(screen,city,art,turn,shirt) {
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,art,turn,shirt,center)
+  const avatar=figure(room,art,turn,shirt,center,front)
   let w,h,opening,offsetX,offsetY
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
@@ -169,9 +169,9 @@ export function studio(screen,city,art,turn,shirt) {
     seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
-    // Keep the neckline on the shoulders as the camera rises over the desk.
-    const rise=.06*smooth(p,.45,2.74)*(1-smooth(p,3.55,5))
-    aim.y+=rise+.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
+    // Leave room for the cuffs before the top of the panel crosses the shot.
+    aim.y-=.098*smooth(p,.45,3.35)*(1-smooth(p,3.38,4.4))
+    aim.y+=.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
     const read=smooth(dolly,18.4,24)
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)
@@ -182,7 +182,7 @@ export function studio(screen,city,art,turn,shirt) {
     aim.x+=offset
     aim.y-=zoom*.198
     point.z=T.MathUtils.lerp(point.z,.044,zoom)
-    avatar(p,x,y,time,renderer,pointer,point,rise)
+    avatar(p,x,y,time,renderer,pointer,point)
     camera.position.copy(point)
     camera.lookAt(aim)
     const width=narrow?1.88+menu*.34:4.67

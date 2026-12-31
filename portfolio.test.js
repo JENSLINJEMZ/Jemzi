@@ -7,8 +7,12 @@ import {figure} from './figure.js'
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const room=new Group(),art=new Texture({naturalWidth:1254})
-  const draw=figure(room,art,new Texture(),new Texture(),new Vector3(0,1.29,2.27))
+  const outfit=new Texture()
+  const draw=figure(room,art,new Texture(),new Texture(),new Vector3(0,1.29,2.27),outfit)
   const face=room.children.find(o=>o.isPoints)
+  const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
+  assert.equal(garment.material.transparent,false)
+  assert.equal(garment.material.uniforms.time,face.material.uniforms.time)
   const sleeves=[]
   room.traverse(part=>{
     if(part.material?.uniforms.sleeve?.value)sleeves.push(part)
@@ -22,18 +26,23 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   const renderer={domElement:{width:1280,height:720}}
   const eye=new Vector3(-.41,1.46,.54)
-  for(const p of [0,.5,1.45,2.8,4,5,15,17,4,2.8,.5,0]){
+  for(const p of [0,.5,1.45,2.8,3.45,4.99,5,15,17,4.99,3.45,2.8,.5,0]){
     eye.y=1.46+Math.min(p,4)*.25
-    draw(p,0,0,12+p,renderer,{x:0,y:0,active:0},eye,0)
+    draw(p,0,0,12+p,renderer,{x:0,y:0,active:0},eye)
     assert.equal(sleeves[0].material.uniforms.time.value,12+p)
     assert.equal(face.visible,p<5)
+    const visible=[]
+    room.traverseVisible(o=>visible.push(o))
+    assert.equal(visible.includes(garment),p<5)
+    assert.equal(visible.includes(sleeves[0]),p>=5)
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)
-    assert.equal(face.geometry.drawRange.count,627**2)
+    const {start,count}=face.geometry.drawRange
+    assert.ok(start>0&&start+count===627**2,'skip the old shirt and keep the original face samples')
     const axis=face.getWorldDirection(new Vector3())
     assert.ok(axis.dot(eye.clone().sub(face.position).normalize())>.99999)
   }
-  draw(16,0,0,0,renderer,{x:0,y:0,active:0},eye,0)
+  draw(16,0,0,0,renderer,{x:0,y:0,active:0},eye)
   assert.equal(sleeves[0].material.uniforms.time.value,0)
   const shoulders=new Box3(),head=new Box3(),arms=[new Box3(),new Box3()],v=new Vector3()
   room.updateMatrixWorld()

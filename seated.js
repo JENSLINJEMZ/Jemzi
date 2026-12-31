@@ -50,9 +50,7 @@ function headSurface(){
 }
 
 const vertexShader=`
-  uniform vec4 portrait;
   uniform float lift;
-  varying vec2 offset;
   varying vec2 st;
   varying vec3 local,n,view;
   void main(){
@@ -63,10 +61,6 @@ const vertexShader=`
     posed.y+=lift*smoothstep(.2,.87,local.y);
     vec4 p=modelViewMatrix*vec4(posed,1.);
     view=-p.xyz;
-    if(portrait.w>0.){
-      vec3 origin=(viewMatrix*vec4(portrait.xyz,1.)).xyz;
-      offset=(p.xy*origin.z/p.z-origin.xy)/portrait.w;
-    }else offset=vec2(0.,-1.);
     gl_Position=projectionMatrix*p;
   }`
 const headShader=`
@@ -85,10 +79,9 @@ const headShader=`
 
 const clothShader=`
   uniform sampler2D shirt;
-  uniform float reveal,time;
+  uniform float time;
   uniform bool sleeve;
   uniform vec3 pigment;
-  varying vec2 offset;
   varying vec2 st;
   varying vec3 local,n,view;
   // Follow the fabric around the arm, including the elbow, as the camera turns.
@@ -143,12 +136,7 @@ const clothShader=`
     }else{
       shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     }
-    // Continue the sloping shoulder line beneath the original crew neck.
-    float x=abs(offset.x);
-    float edge=max(.421-.132*smoothstep(.048,.244,x),.132+.596*min(x,.4)+.34*max(x-.4,0.));
-    float join=-offset.y-edge;
-    if(join<-.016)discard;
-    gl_FragColor=vec4(shade*reveal*smoothstep(-.016,.021,join),1.);
+    gl_FragColor=vec4(shade,1.);
   }`
 
 function mesh(parent,geometry,material,at=[0,0,0]){
@@ -188,19 +176,19 @@ function limb(parent,m,path,radii,folds=0){
   return mesh(parent,geo,m)
 }
 
-export function seatedBody(turn,shirt,portrait){
+export function seatedBody(turn,shirt){
   const body=new T.Group(),rear=new T.Group()
   body.add(rear)
   rear.scale.setScalar(1.045)
   body.position.z=2.48
   body.rotation.y=pi
-  const reveal={value:0},clock={value:0},lift={value:0}
+  const clock={value:0},lift={value:0}
   mesh(rear,headSurface(),new T.ShaderMaterial({
     vertexShader,fragmentShader:headShader,uniforms:{turn:{value:turn}}
   }))
   function material(rgb,sleeve=false){
     return new T.ShaderMaterial({vertexShader,fragmentShader:clothShader,side:T.DoubleSide,
-      uniforms:{shirt:{value:shirt},pigment:{value:vec(rgb)},reveal,portrait,
+      uniforms:{shirt:{value:shirt},pigment:{value:vec(rgb)},
         sleeve:{value:sleeve},time:clock,lift:rgb[0]<0?lift:{value:0}}})
   }
   const fabric=material([-1,0,0]),sleeve=material([-1,0,0],true),black=material([.022,.024,.019])
@@ -257,5 +245,5 @@ export function seatedBody(turn,shirt,portrait){
     ellipsoid(body,sole,[s*.443,-2.339,1.398],.188,.065,.377)
     cord(body,panel,[[s*.607,-2.226,1.282],[s*.62,-2.252,1.391],[s*.59,-2.24,1.572]],.012)
   }
-  return {body,rear,reveal,clock,lift}
+  return {body,rear,clock,lift}
 }
