@@ -63,6 +63,17 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.ok(binding.min.z<0&&binding.max.z>0,'the illuminated rim surrounds a recessed opening')
   const crown=1453*(1-fabricUV.getY(0)),collar=1453*(1-fabricUV.getY(fabricUV.count-1))
   assert.ok(Math.abs(crown-34)<.01&&Math.abs(collar-532)<.01,'hood maps from crown to collar')
+  const cols=hood.geometry.parameters.widthSegments
+  const rim=shape.count-1-cols
+  const neck=new Vector3().fromBufferAttribute(shape,rim)
+    .lerp(new Vector3().fromBufferAttribute(shape,rim+cols/2),.5)
+  let brow=-Infinity,mask=-Infinity
+  for(let i=cols/2;i<shape.count;i+=cols+1){
+    const row=1453*(1-fabricUV.getY(i))
+    if(row>175&&row<250)brow=Math.max(brow,shape.getZ(i))
+    if(row>295&&row<340)mask=Math.max(mask,shape.getZ(i))
+  }
+  assert.ok(brow>mask&&brow-mask<.075,'the brow sits just ahead of the mask')
   assert.equal(panels.length,2)
   assert.equal(sleeves.length,2)
   for(const {material} of [...panels,...sleeves]){
@@ -109,6 +120,11 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(visible.includes(hood),p>=5)
     for(const badge of badges)assert.equal(visible.includes(badge),p>=5)
     assert.equal(hood.rotation.y,0,'hood stays directed at the screen')
+    hood.updateMatrix()
+    const joint=neck.clone().applyMatrix4(hood.matrix)
+    const breath=panels[0].material.uniforms.lift.value
+    assert.ok(joint.distanceTo(new Vector3(0,.816+breath,.166+.5*breath))<.001,
+      'the base of the hood stays centred in the shirt as the head moves')
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)
     const {start,count}=face.geometry.drawRange

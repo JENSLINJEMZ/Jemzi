@@ -4,13 +4,13 @@ const pi=Math.PI
 const {sin,cos,abs,exp}=Math
 const vec=p=>new T.Vector3(...p)
 
-// Row, half width, nape and brim on the 1083 × 1453 cutout.
+// Row, half width, nape and brow in the cutout's pixel coordinates.
 const hoodRows=[
-  [34,0,489,489],[43,65,453,537],[64,106,409,596],[91,139,382,646],
-  [128,163,358,688],[170,181,344,741],[201,192,336,785],[211,193,334,794],
-  [243,194,334,780],[271,193,344,759],[317,188,332,727],[356,182,349,699],
-  [400,171,365,664],[431,165,389,632],[457,158,397,608],[487,150,410,583],
-  [532,138,432,560]
+  [34,0,496,496],[43,65,423,566],[64,106,376,617],[91,139,342,659],
+  [128,163,314,703],[163,181,300,733],[191,189,292,749],[217,193,289,757],
+  [243,194,290,753],[271,193,294,744],[317,188,310,730],[356,182,318,716],
+  [400,171,337,694],[431,163,346,668],[457,159,354,635],[487,157,356,617],
+  [532,152,362,630]
 ]
 function surface(cols,rows,shape){
   const geo=new T.PlaneGeometry(1,1,cols,rows)
@@ -33,12 +33,13 @@ function hoodSurface(){
     const row=T.MathUtils.lerp(hoodRows[j][0],hoodRows[j+1][0],k-j)
     const {x:w,y:b,z:f}=profile.getPoint(t)
     const c=cos(a),u=b+(f-b)*(.5+.5*c)
-    const h=(row-335)/139
-    const edge=(Math.hypot((f-u)/(137-21*h),h)-1)*.19
+    const h=(row-318)/132
+    const edge=(Math.hypot((f-u)/(126-12*h),h)-1)*.19
     const inset=T.MathUtils.smoothstep(-edge,0,.074)
-    const seam=7*exp(-(((edge-.01)/.012)**2))
-    const gather=T.MathUtils.smoothstep(row,230,364)
-    const folds=(2+8*gather)*sin(.082*row+3*c+sin(4*a))+.016*w*sin(7*a+.03*row)
+    const seam=6*exp(-(((edge-.016)/.022)**2))
+    // Tension at the earcups gathers the fabric towards the nape.
+    const gather=T.MathUtils.smoothstep(row-49*c,280,420)
+    const folds=(2+8*gather)*sin(.073*row+6*c+sin(3*a))+.019*w*sin(7*a+.03*row)
     const drape=(seam+folds)*sin(pi*t)
     const x=(1.045*w+drape-11*inset)*sin(a)
     const z=u+c*drape-8*inset
@@ -146,13 +147,19 @@ const clothShader=`
         vec2 led=abs(fract(cells)-.5);
         float pixel=1.-smoothstep(.28,.46,max(led.x,led.y));
         float seed=fract(sin(dot(floor(cells),vec2(22.57,7.42)))*872.53);
-        float centre=.594+.23*a;
+        float centre=.58+.18*a;
         float gridMask=1.-smoothstep(.43,.64,abs(h-centre)*5.6+a*1.25);
         float pulse=.89+.11*sin(time*3.+floor(cells.x)*2.);
         vec3 mask=vec3(.012,.016,.018)+vec3(.036)*key*key;
         mask+=lime*gridMask*(pixel*step(.31,seed)*1.12*pulse+.064);
+        float neck=smoothstep(.47,.88,h);
+        float hem=piping(edge-.046,.002);
+        shade=shade*(1.-.55*hem)+vec3(.035)*piping(edge-.055,.002);
+        float join=(.5-a)*6.28;
+        shade=shade*(1.-.46*piping(join,.016))+vec3(.043)*piping(join-.031,.008);
+        shade+=lime*neck*printDots(st*vec2(86.,37.))*(.13+.43*key);
         shade=mix(mask,shade,smoothstep(-.01,.005,edge));
-        shade+=lime*piping(edge-.006,.004);
+        shade+=lime*piping(edge-.006,.0035)*(1.-.67*neck);
       }else{
         float print,trim;
         if(sleeve){
@@ -352,6 +359,9 @@ export function seatedBody(side,mark,front){
         time:clock,lift:rgb[0]<0?lift:{value:0}}})
   }
   const hood=mesh(body,hoodSurface(),material([-1,0,0],'hood'))
+  // Anchor the nod to the centre of the last ring inside the collar.
+  const [row,,back,frontEdge]=hoodRows.at(-1)
+  hood.pivot=new T.Vector3(0,(264-row)/650,((back+frontEdge)/2-541)/650)
   headphones(hood,mark)
   const fabric=material([-1,0,0],'shirt'),sleeve=material([-1,0,0],'sleeve'),black=material([.022,.024,.019])
   const panel=material([.07,.08,.073])
