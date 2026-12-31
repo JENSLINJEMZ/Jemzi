@@ -94,7 +94,7 @@ function typingPose(front,uniforms){
 }
 
 export function figure(room,art,center,frontArt,sideArt,mark){
-  const {body,hood,clock,lift,fingers}=seatedBody(sideArt,mark)
+  const {body,hood,clock,lift,fingers}=seatedBody(sideArt,mark,frontArt)
   const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
     trail:{value:trail},time:clock,turn:{value:new T.Vector2()},reveal:{value:0},

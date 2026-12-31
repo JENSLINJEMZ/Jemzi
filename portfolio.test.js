@@ -7,7 +7,7 @@ import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture())
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -40,12 +40,11 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
   const sleeves=[],panels=[]
-  let hood,cowl
+  let hood
   room.traverse(part=>{
     const uniforms=part.material?.uniforms
     if(uniforms?.sleeve?.value)sleeves.push(part)
     if(uniforms?.hood?.value)hood=part
-    else if(uniforms?.cowl?.value)cowl=part
     else if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)panels.push(part)
   })
   assert.equal(hood.material.uniforms.side.value,side)
@@ -65,6 +64,13 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const crown=1453*(1-fabricUV.getY(0)),collar=1453*(1-fabricUV.getY(fabricUV.count-1))
   assert.ok(Math.abs(crown-34)<.01&&Math.abs(collar-532)<.01,'hood maps from crown to collar')
   assert.equal(panels.length,2)
+  assert.equal(sleeves.length,2)
+  for(const {material} of [...panels,...sleeves]){
+    assert.equal(material.uniforms.front.value,outfit,'the shirt shares the opening artwork')
+    assert.equal(material.transparent,true)
+    const alpha=material.uniforms.opacity.value
+    assert.ok(alpha>=.9&&alpha<1,'the fabric is only slightly translucent')
+  }
   const edges=[]
   for(const panel of panels){
     assert.equal(panel.material.uniforms.side.value,side)
@@ -74,7 +80,6 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
       edges.push(new Vector3().fromBufferAttribute(position,row),new Vector3().fromBufferAttribute(position,row+width))
     }
   }
-  assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
     assert.equal(sleeve.material.uniforms.side.value,side)
     const {fabricUV,position}=sleeve.geometry.attributes
@@ -86,7 +91,6 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     }
     const shoulder=1453*(1-fabricUV.getY(0)),cuff=1453*(1-fabricUV.getY(fabricUV.count-1))
     assert.ok(shoulder>=506&&shoulder<=538&&cuff>=655&&cuff<=765,'sleeve runs from shoulder to cuff in side.png')
-    assert.equal(sleeve.material.transparent,false)
     const bounds=new Box3().setFromObject(sleeve)
     assert.ok(bounds.max.y>.75&&bounds.min.z<1.7,'fabric extends from shoulder to cuff')
     assert.equal(sleeve.material.uniforms.time,face.material.uniforms.time)
@@ -103,7 +107,6 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
     assert.equal(visible.includes(hood),p>=5)
-    assert.equal(visible.includes(cowl),p>=5)
     for(const badge of badges)assert.equal(visible.includes(badge),p>=5)
     assert.equal(hood.rotation.y,0,'hood stays directed at the screen')
     if(!face.visible)continue
@@ -124,7 +127,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   room.updateMatrixWorld()
   room.traverseVisible(part=>{
     if(!part.isMesh&&!part.isPoints)return
-    if(headset.has(part)||part===cowl)return
+    if(headset.has(part))return
     const points=part.geometry.attributes.position
     for(let i=0;i<points.count;i++){
       v.fromBufferAttribute(points,i).applyMatrix4(part.matrixWorld)
