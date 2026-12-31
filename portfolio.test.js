@@ -40,16 +40,20 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
   const sleeves=[],panels=[]
-  let hood
+  let hood,drape
   room.traverse(part=>{
     const uniforms=part.material?.uniforms
     if(uniforms?.sleeve?.value)sleeves.push(part)
     if(uniforms?.hood?.value)hood=part
+    else if(uniforms?.drape?.value)drape=part
     else if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)panels.push(part)
   })
   assert.equal(hood.material.uniforms.side.value,side)
   assert.equal(hood.material.uniforms.time,face.material.uniforms.time)
   assert.equal(hood.material.transparent,false)
+  assert.equal(drape.material.uniforms.lift,panels[0].material.uniforms.lift)
+  assert.equal(drape.material.uniforms.side.value,side)
+  assert.equal(drape.material.transparent,false)
   const {position:shape,fabricUV}=hood.geometry.attributes
   assert.equal(fabricUV.count,shape.count)
   const headset=new Set(),badges=[]
@@ -118,6 +122,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
     assert.equal(visible.includes(hood),p>=5)
+    assert.equal(visible.includes(drape),p>=5)
     for(const badge of badges)assert.equal(visible.includes(badge),p>=5)
     assert.equal(hood.rotation.y,0,'hood stays directed at the screen')
     hood.updateMatrix()
@@ -141,9 +146,11 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.equal(sleeves[0].material.uniforms.time.value,0)
   const shoulders=new Box3(),head=new Box3(),v=new Vector3()
   room.updateMatrixWorld()
+  const folds=new Box3().setFromObject(drape)
+  assert.ok(folds.min.y<.8&&folds.max.y>.9&&folds.max.y<1.2,'the folds overlap the shoulders and stay below the headset')
   room.traverseVisible(part=>{
     if(!part.isMesh&&!part.isPoints)return
-    if(headset.has(part))return
+    if(headset.has(part)||part===drape)return
     const points=part.geometry.attributes.position
     for(let i=0;i<points.count;i++){
       v.fromBufferAttribute(points,i).applyMatrix4(part.matrixWorld)

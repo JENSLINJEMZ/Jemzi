@@ -69,7 +69,7 @@ export function studio(screen,city,art,front,side,mark) {
   lamp(lime,10,-1.75,2.25,1)
   lamp(0xdfffab,6,2,2.65,.9)
   lamp(0x96b377,19,0,3.5,-2)
-  lamp(lime,2,0,.2,3.2)
+  lamp(0xecff37,3.3,-.85,1.84,3.51)
   lamp(lime,4,-.65,2.1,2)
   // The front pose already includes the desktop, keyboard and mouse.
   const station=new T.Group()
@@ -135,8 +135,8 @@ export function studio(screen,city,art,front,side,mark) {
   const back=new T.Group()
   seat.add(back)
   back.position.z=2.89
-  back.rotation.x=.105
-  const leather=new T.MeshStandardMaterial({color:0x08090b,roughness:.94,metalness:.32})
+  back.rotation.x=.084
+  const leather=new T.MeshStandardMaterial({color:0x090a0c,roughness:.76,metalness:.25,bumpMap:weave,bumpScale:.001})
   const shell=new T.Shape()
   shell.moveTo(-.37,.715)
   for(const sign of [1,-1]){
@@ -146,19 +146,19 @@ export function studio(screen,city,art,front,side,mark) {
     const edge=points.map(([x,y])=>new T.Vector2(sign*x,y))
     shell.lineTo(edge[0].x,edge[0].y)
     shell.splineThru(edge.slice(1))
-    cable(edge.map(p=>[p.x+sign*.048,p.y,.052]),.007,glow,back)
-    bar(seat,leather,sign*.88,-.245,2.405,.224,.124,.931,.06)
-    bar(seat,steel,sign*.88,-.53,2.5,.114,.578,.15,.042).rotation.x=-.17
+    cable(edge.map(p=>[p.x+sign*.048,p.y,-.042]),.003,glow,back)
+    bar(seat,black,sign*.841,-.124,2.46,.224,.124,.77,.06)
+    bar(seat,steel,sign*.841,-.45,2.5,.114,.66,.15,.042).rotation.x=-.17
   }
   shell.closePath()
   add(back,new T.ExtrudeGeometry(shell,{depth:.137,bevelSegments:5,
     bevelThickness:.069,bevelSize:.047,curveSegments:6}),leather,0,0,-.068)
   const inset=[[.29,.563],[.51,.546],[.62,.47],[.63,.302],[.55,-.14],[.604,-.518],[.57,-.745]]
   cable([...inset.map(([x,y])=>[-x,y]).reverse(),...inset].map(([x,y])=>[x,y,.138]),.014,glow,back)
-  bar(back,leather,0,.948,0,.822,.647,.30,.108)
-  bar(back,glow,0,.948,.025,.826,.651,.30,.108).scale.z=.053
+  bar(back,leather,0,1.011,0,.722,.712,.265,.088)
+  bar(back,glow,0,1.012,.025,.726,.716,.265,.088).scale.z=.039
   const logo=new T.MeshBasicMaterial({map:mark,transparent:true})
-  add(back,new T.PlaneGeometry(.245,.154),logo,0,1.01,.151)
+  add(back,new T.PlaneGeometry(.245,.154),logo,0,1.115,.134)
   bar(seat,leather,0,-.86,2.42,1.76,.23,1.65,.11)
   bar(seat,steel,0,-1.62,2.62,.19,1.32,.19,.075)
   for(let i=0;i<5;i++){
@@ -235,9 +235,12 @@ export function studio(screen,city,art,front,side,mark) {
     const height=Math.max(2.43,width/camera.aspect)
     const fov=2*Math.atan(height/(2*1.53))*180/Math.PI
     camera.fov=T.MathUtils.lerp(T.MathUtils.lerp(46+Math.max(0,1.28-camera.aspect)*35,opening,home),fov,read)
-    // Keep the seated figure in the crop on portrait screens as the tower passes.
-    const sideFrame=h*.37*Math.max(0,1.67-camera.aspect)*smooth(p,11.9,15.35)*(1-smooth(p,15.6,18.15))
-    camera.setViewOffset(w,h,offsetX*home-sideFrame,offsetY*home,w,h)
+    // Keep the chair and hands in frame between the tower and the shoulder.
+    const sideShot=smooth(p,12.3,14.95)*(1-smooth(p,15.15,18.6))
+    const portrait=1-smooth(camera.aspect,.62,1.36)
+    const sideFrame=.37*Math.max(0,1.67-camera.aspect)*smooth(p,11.9,15.35)*(1-smooth(p,15.6,18.15))
+    const shift=T.MathUtils.lerp(.268*sideShot,sideFrame,portrait)
+    camera.setViewOffset(w,h,offsetX*home-h*shift,offsetY*home+h*.116*sideShot*(1-portrait),w,h)
     camera.updateProjectionMatrix()
     renderer.render(room,camera)
   }
