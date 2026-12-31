@@ -7,7 +7,7 @@ import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture(),new Texture(),new Texture())
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -40,16 +40,26 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
   const sleeves=[]
-  let skull
+  let skull,chest
   room.traverse(part=>{
     const uniforms=part.material?.uniforms
     if(uniforms?.sleeve?.value)sleeves.push(part)
     if(uniforms?.turn?.value===turn)skull=part
+    if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)chest=part
   })
-  assert.ok(skull,'the profile uses the original turnaround artwork')
+  assert.equal(skull.material.uniforms.portrait.value,art)
+  assert.equal(skull.material.uniforms.side.value,side)
+  assert.equal(chest.material.uniforms.front.value,outfit)
+  const curls=skull.parent.children.find(part=>part.isPoints)
+  assert.equal(curls.geometry.attributes.position,skull.geometry.attributes.position)
+  const {count}=curls.geometry.drawRange
+  assert.ok(count>0&&skull.geometry.attributes.uv.getX(count-1)<295,'hair particles stop above the eyes')
   assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
     assert.equal(sleeve.material.uniforms.side.value,side)
+    const {fabricUV,position}=sleeve.geometry.attributes
+    assert.equal(fabricUV.count,position.count)
+    assert.ok(fabricUV.getY(0)>.5&&fabricUV.getY(fabricUV.count-1)<.2,'sleeve runs from shoulder to cuff')
     assert.equal(sleeve.material.transparent,false)
     const bounds=new Box3().setFromObject(sleeve)
     assert.ok(bounds.max.y>.75&&bounds.min.z<1.7,'fabric extends from shoulder to cuff')

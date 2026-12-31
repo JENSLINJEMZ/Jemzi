@@ -4,16 +4,18 @@ const pi=Math.PI
 const {sin,cos,abs,exp}=Math
 const vec=p=>new T.Vector3(...p)
 
-// The front portrait, profile and rear views share these landmarks.
-// Each row gives height from the crown, half-width and the two profile edges.
+// Horizontal sections through side.png, in pixels from crown to collar.
+// Each row records height, half width, nape and face. The nose is modelled separately.
 const skull=[
-  [49,3,492,498],[74,121,326,641],[112,199,239,733],
-  [163,255,184,799],[222,281,167,828],[284,287,181,839],
-  [342,275,229,833],[394,249,253,814],[433,227,258,798],
-  [463,221,267,788],[512,215,254,767],[549,207,241,747],
-  [578,202,214,726],[610,195,212,704],[645,182,222,689],
-  [682,174,211,686],[708,168,237,685],[723,166,281,689],
-  [731,165,338,694],[756,166,364,704],[802,176,376,731],[898,236,357,749]
+  [18,2,464,470],[29,71,401,549],[45,114,347,605],
+  [74,162,304,645],[105,183,278,663],[137,190,260,678],
+  [165,194,249,679],[194,190,245,666],[216,180,245,638],
+  [248,171,247,625],[272,157,255,622],[298,145,267,614],
+  [323,141,286,614],[347,138,301,621],[367,136,316,620],
+  [389,133,325,636],[403,130,334,639],[422,124,342,631],
+  [443,117,350,638],[462,110,353,626],[475,103,352,603],
+  [484,101,351,559],[497,103,344,549],[536,113,331,537],
+  [576,123,320,522],[606,128,310,514]
 ]
 function surface(cols,rows,shape){
   const geo=new T.PlaneGeometry(1,1,cols,rows)
@@ -29,66 +31,97 @@ function surface(cols,rows,shape){
 }
 
 function headSurface(){
-  const profile=new T.CatmullRomCurve3(skull.map(([y,w,f,b])=>vec([w,f,b])))
+  const profile=new T.CatmullRomCurve3(skull.map(([,w,b,f])=>vec([w,b,f])))
   return surface(160,144,(a,t)=>{
     const k=t*(skull.length-1),j=Math.min(Math.floor(k),skull.length-2)
-    const h=T.MathUtils.lerp(skull[j][0],skull[j+1][0],k-j)/1000
-    const radii=profile.getPoint(t)
-    const {x:w,y:f,z:b}=radii.multiplyScalar(.001)
-    const c=cos(a)
-    const hair=1-T.MathUtils.smoothstep(h,.28,.46)
-    const curl=hair*(.01*sin(8*a+31*h)+.007*sin(18*a+43*h)+.004*sin(33*a-35*h))*sin(t*pi)
+    const row=T.MathUtils.lerp(skull[j][0],skull[j+1][0],k-j)
+    const {x:w,y:b,z:f}=profile.getPoint(t)
+    const c=cos(a),hair=1-T.MathUtils.smoothstep(row,195,306)
+    const curl=hair*sin(pi*t*1.45)*(8*sin(8*a+row*.035)+6*sin(15*a-row*.052)+4*sin(29*a+row*.077))
     const x=(w+curl)*sin(a)
-    const nose=exp(-((h-.52)**2)/.0018-((x/.055)**2))
-    const bridge=exp(-((h-.48)**2)/.0022-((x/.027)**2))
-    const cheeks=exp(-((h-.52)**2)/.003-(((abs(x)-.109)/.057)**2))
-    const z=.55-(f+b)*.5+(b-f)*.5*c+curl*c+Math.max(c,0)*(.064*nose+.016*bridge+.023*cheeks)
-    // Carry the hairline, jaw and nape down to the collar on one surface.
-    const wave=hair*(.013*sin(a*5+23*h)+.016*sin(a-8*h))*sin(t*pi)
-    return [x+.024*hair,.5-h+wave,z,h,c]
+    const wave=hair*sin(pi*t*1.7)*(12*sin(5*a+row*.027)+9*sin(11*a-row*.041)+5*sin(19*a-row*.063))
+    const nose=exp(-((row-350)**2)/585-(x*x)/1050)
+    const bridge=exp(-((row-323)**2)/820-(x*x)/346)
+    const cheek=exp(-((row-343)**2)/1350-((abs(x)-70)**2)/1510)
+    const z=(b+f)*.5+((f-b)*.5+curl)*c+Math.max(c,0)*(32*nose+14*bridge+12*cheek)
+    const height=305-row+wave-35*(1-T.MathUtils.smoothstep(row,26,245))
+    const back=T.MathUtils.smoothstep(-c,0,.66)
+    const taper=1+back*(.09-.16*hair)
+    return [(x*taper+hair*13)/650,height/650,(z-450)/650,row,c]
   })
 }
 
 const vertexShader=`
   uniform float lift;
+  attribute vec2 fabricUV;
+  varying vec2 clothUV;
   varying vec2 st;
   varying vec3 local,n,view;
   void main(){
     st=uv;
+    clothUV=fabricUV;
     local=position;
     n=normalMatrix*normal;
     vec3 posed=position;
-    #ifdef HEAD
-      // Trim the crown and temples without moving the profile texture over the eyes.
-      float hair=1.-smoothstep(.27,.46,st.x);
-      posed.xz=mix(posed.xz,vec2(0.,.05),.075*hair);
-      posed.y-=.052*(1.-smoothstep(.05,.42,st.x));
-    #endif
     posed.y+=lift*smoothstep(.2,.87,local.y);
     vec4 p=modelViewMatrix*vec4(posed,1.);
     view=-p.xyz;
     gl_Position=projectionMatrix*p;
   }`
 const headShader=`
-  uniform sampler2D turn;
+  uniform sampler2D turn,portrait,side;
   varying vec2 st;
   varying vec3 local,n,view;
   void main(){
-    float y=st.x;
-    float taper=mix(y*.973,.65+.54*(y-.61),smoothstep(.51,.7,y));
-    // Average across one row and column of portrait dots to prevent bands on the cheeks.
-    vec2 uv=vec2((.55-local.z)*.5,1.-y*1.035);
-    vec2 d=.85/vec2(textureSize(turn,0));
-    vec3 profile=.25*(textureLod(turn,uv+d,1.).rgb+textureLod(turn,uv-d,1.).rgb
-      +textureLod(turn,uv+vec2(d.x,-d.y),1.).rgb+textureLod(turn,uv-vec2(d.x,-d.y),1.).rgb);
-    vec3 back=texture2D(turn,vec2(.743-local.x*.511,1.-taper)).rgb;
-    vec3 ink=mix(profile,back,smoothstep(.25,.7,-st.y));
+    float row=st.x;
+    float u=450.+650.*local.z;
+    // Register the ear and temple before the cheek turns toward the nose.
+    u-=41.*exp(-pow(abs(u-429.)/114.,2.))*smoothstep(205.,287.,row);
+    float neck=smoothstep(471.,509.,row);
+    vec2 px=mix(vec2(u,row),vec2(440.+local.z*408.,472.+(row-479.)*.55),neck);
+    vec3 profile=texture2D(side,vec2(px.x,1254.-px.y)/1254.,-.25).rgb;
+    // The forelock carries the sweep and binary highlights from the opening portrait.
+    vec2 uv=vec2(.5+local.x,.951-(row-18.)*.00139);
+    float fringe=smoothstep(.1,.72,st.y)*(1.-smoothstep(174.,223.,row));
+    profile=mix(profile,texture2D(portrait,uv).rgb,fringe);
+    vec3 back=texture2D(turn,vec2(.743-local.x*.52,1.-row*.00144)).rgb;
+    vec3 ink=mix(profile,back,smoothstep(.38,.79,-st.y));
     float rim=max(0.,1.-abs(dot(normalize(n),normalize(view))));
-    gl_FragColor=vec4(ink*1.2+vec3(.51,.72,.035)*pow(rim,3.)*.27,1.);
+    float hair=1.-smoothstep(183.,294.,row);
+    gl_FragColor=vec4(ink*(.94+.12*hair)+vec3(.65,.79,.02)*pow(rim,4.)*(.18+.12*hair),1.);
   }`
 
+// Edge particles follow the curls in 3D, including when the camera passes the ear.
+function hairParticles(head){
+  const geo=new T.BufferGeometry()
+  for(const key of ['position','normal','uv'])geo.setAttribute(key,head.attributes[key])
+  const {uv}=geo.attributes
+  let count=0
+  while(count<uv.count&&uv.getX(count)<295)count++
+  geo.setDrawRange(0,count)
+  return new T.Points(geo,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      varying float glow;
+      void main(){
+        float seed=fract(sin(float(gl_VertexID)*82.43)*431.33);
+        vec4 p=modelViewMatrix*vec4(position+normal*(.002+.01*seed*seed),1.);
+        float rim=1.-abs(dot(normalize(p.xyz),normalize(normalMatrix*normal)));
+        glow=.8*seed*rim*rim*smoothstep(18.,55.,uv.x)*(1.-smoothstep(182.,295.,uv.x));
+        gl_Position=projectionMatrix*p;
+        gl_PointSize=clamp(5./-p.z,1.,2.2);
+      }`,
+    fragmentShader:`
+      varying float glow;
+      void main(){
+        gl_FragColor=vec4(.87,1.,.035,glow*(1.-smoothstep(.21,.5,length(gl_PointCoord-.5))));
+      }`
+  }))
+}
+
 const clothShader=`
-  uniform sampler2D shirt,side;
+  uniform sampler2D shirt,side,front;
+  varying vec2 clothUV;
   uniform float time;
   uniform bool sleeve,hands;
   uniform vec3 pigment;
@@ -126,38 +159,36 @@ const clothShader=`
     dots=mix(dots,.115,smoothstep(.68,1.4,pixel));
     vec3 shade=pigment*(.14+.69*key*key+.98*dots);
     if(pigment.r<0.){
-      // Project the knit across chest and sleeves at the same stitch size.
-      vec2 repeatUV=abs(fract(st*(sleeve?vec2(1.1,1.6):vec2(3.6,1.9)))*2.-1.);
-      vec3 knit=texture2D(side,(vec2(397.,347.)+repeatUV*vec2(267.,272.))/1254.).rgb;
-      if(!sleeve){
-        float panel=smoothstep(-.12,.12,.124*local.y-local.z);
-        float neckline=(1.-panel)*(1.-smoothstep(.32,.68,abs(local.x)));
-        vec2 uv=vec2(.25+.156*local.x,.971-.51*(1.-local.y)-.11*neckline*smoothstep(.14,.72,local.y));
-        knit=mix(knit,texture2D(shirt,uv+vec2(.5,0.)).rgb,panel);
-      }
-      // Opaque charcoal under the emissive weave, with soft grazing light on the folds.
-      float diffuse=key*key*key;
-      float sheen=rim*rim*(.3+.7*key);
-      vec3 cotton=vec3(.001)+vec3(.004,.004,.002)*diffuse;
-      cotton+=vec3(.032,.042,.003)*sheen;
-      shade=linearToOutputTexel(vec4(cotton,1.)).rgb;
-      shade+=knit*(.22+.49*key)+lime*(.24*dots+binary(st))*(1.-rim*rim);
+      // Keep the shirt artwork fixed to the cloth across the turn.
+      vec3 knit;
       if(sleeve){
-        // Arm coordinates stay fixed to the seam as the camera passes the elbow.
-        float across=local.x<0.?st.x:1.-st.x;
-        float stripe=(1.-smoothstep(.008,.012,abs(st.y-.334)))*(1.-smoothstep(.09,.1,abs(across-.75)));
-        float seam=.75+.069*(smoothstep(.37,.46,st.y)-smoothstep(.55,.64,st.y));
-        float piping=1.-smoothstep(.005,.012,abs(across-seam));
-        piping*=smoothstep(.356,.38,st.y)*(1.-smoothstep(.91,.97,st.y));
-        shade+=lime*(stripe+piping)*(.46+.27*key);
+        knit=texture2D(side,clothUV).rgb;
       }else{
-        shade*=.15+.85*smoothstep(.028,.035,st.y);
+        float back=smoothstep(-.11,.11,.18*local.y-local.z);
+        vec2 px=vec2(630.+local.x*395.,612.+(.94-local.y)*405.);
+        px.y=min(px.y,964.);
+        vec3 chest=texture2D(front,vec2(px.x,1254.-px.y)/1254.).rgb;
+        vec2 uv=vec2(.75+.157*local.x,.938-.49*st.y);
+        knit=mix(chest,texture2D(shirt,uv).rgb,back);
+      }
+      // A single projection bridges the shoulder seam on the torso and upper arm.
+      vec2 seam=vec2(375.+435.*local.z-276.*abs(local.x),595.+(.8-local.y)*536.);
+      float shoulder=smoothstep(.32,.48,abs(local.x))*smoothstep(.46,.63,local.y);
+      shoulder*=smoothstep(548.,591.,seam.y)*(1.-smoothstep(318.,391.,seam.x));
+      knit=mix(knit,texture2D(side,vec2(seam.x,1254.-seam.y)/1254.).rgb,shoulder);
+      float sheen=rim*rim*(.3+.7*key);
+      shade=knit*(.63+.52*key)+vec3(.018,.019,.013)*key;
+      shade+=lime*(.1*dots+.18*sheen+.9*binary(st))*(1.-rim*rim*rim);
+      shade+=lime*pow(rim,4.)*(.036+.18*dots);
+      if(!sleeve){
+        float collar=1.-smoothstep(.048,.054,st.y);
+        shade=mix(shade,vec3(.018+.026*key)+lime*.07*sheen,collar);
       }
     }else if(hands){
       // Sample the lit wrist, clear of the folds and the black cuff.
       vec2 grainUV=.5+.5*sin(local.xz*vec2(55.,64.)+local.y*40.);
       vec3 skin=texture2D(side,(vec2(901.,269.)+grainUV*vec2(22.,19.))/1254.).rgb;
-      shade=mix(pigment,skin,.38)*(.17+.88*key*key);
+      shade=mix(pigment,skin,.55)*(.4+.74*key*key);
       shade+=vec3(.12,.08,.025)*pow(key,6.)+lime*.09*rim*rim;
     }else{
       shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
@@ -181,6 +212,12 @@ function cord(parent,m,path,r){
   return mesh(parent,new T.TubeGeometry(spline,Math.max(18,path.length*4),r,8),m)
 }
 
+// Outside and inside seams in side.png from the shoulder to the cuff.
+const outer=new T.SplineCurve([[236,561],[171,604],[126,667],[115,742],[122,829],
+  [147,927],[204,1060],[269,1112],[350,1123],[419,1122],[473,1116]].map(p=>new T.Vector2(...p)))
+const inner=new T.SplineCurve([[330,574],[333,631],[344,699],[339,780],[327,847],
+  [313,899],[314,956],[347,988],[395,1005],[448,1012],[502,1015]].map(p=>new T.Vector2(...p)))
+
 // Cross-sections follow the actual bend of the wrist, elbow and knee.
 function limb(parent,m,path,radii,folds=0,thickness=1){
   const spline=new T.CatmullRomCurve3(path.map(vec))
@@ -201,58 +238,67 @@ function limb(parent,m,path,radii,folds=0,thickness=1){
     p.y=axis+(p.y-axis)*thickness
     return [p.x,p.y,p.z]
   })
+  if(m.uniforms.sleeve.value){
+    const uv=geo.attributes.uv,coords=new T.BufferAttribute(new Float32Array(2*uv.count),2)
+    for(let i=0;i<uv.count;i++){
+      const t=uv.getY(i),angle=uv.getX(i)*2*pi
+      const px=outer.getPoint(t).lerp(inner.getPoint(t),.5+.5*cos(angle))
+      coords.setXY(i,px.x/1254,1-px.y/1254)
+    }
+    geo.setAttribute('fabricUV',coords)
+  }
   return mesh(parent,geo,m)
 }
 
-export function seatedBody(turn,shirt,side){
+export function seatedBody(turn,shirt,side,portrait,front){
   const body=new T.Group(),rear=new T.Group()
   body.add(rear)
-  rear.scale.setScalar(1.045)
   body.position.z=2.48
   body.rotation.y=pi
   const clock={value:0},lift={value:0}
-  mesh(rear,headSurface(),new T.ShaderMaterial({
-    defines:{HEAD:1},vertexShader,fragmentShader:headShader,uniforms:{turn:{value:turn},lift}
+  const head=headSurface()
+  rear.add(hairParticles(head))
+  mesh(rear,head,new T.ShaderMaterial({
+    vertexShader,fragmentShader:headShader,uniforms:{turn:{value:turn},side:{value:side},portrait:{value:portrait},lift}
   }))
   function material(rgb,sleeve=false,hands=false){
     return new T.ShaderMaterial({vertexShader,fragmentShader:clothShader,side:T.DoubleSide,
-      uniforms:{shirt:{value:shirt},side:{value:side},pigment:{value:vec(rgb)},
+      uniforms:{shirt:{value:shirt},side:{value:side},front:{value:front},pigment:{value:vec(rgb)},
         sleeve:{value:sleeve},hands:{value:hands},time:clock,lift:rgb[0]<0?lift:{value:0}}})
   }
   const fabric=material([-1,0,0]),sleeve=material([-1,0,0],true),black=material([.022,.024,.019])
   const panel=material([.07,.08,.073])
   const skin=material([.72,.426,.17],false,true),sole=material([.34,.39,.42])
   const metal=new T.MeshBasicMaterial({color:0xa78e35})
-  for(const sign of [-1,1]){
-    const x=sign*.204
-    cord(rear,metal,[[sign*.158,.066,.164],[x,.061,.099],[x*1.04,.055,.035],[x*1.03,.048,-.022],[x,.015,-.043]],.0025)
+  for(const s of [-1,1]){
+    cord(rear,metal,[[s*.128,.018,.198],[s*.198,.018,.111],[s*.224,.021,.03],[s*.22,.015,-.046],[s*.207,-.017,-.078]],.0026)
   }
   const torso=new T.CatmullRomCurve3([
-    [.185,.987,.192],[.364,.904,.243],[.571,.79,.276],[.659,.62,.319],
-    [.653,.405,.326],[.615,.119,.32],[.593,-.216,.325],[.582,-.546,.334],[.55,-.642,.321]
+    [.145,.99,.144],[.208,.96,.19],[.427,.884,.251],[.564,.807,.29],
+    [.625,.66,.316],[.615,.422,.326],[.578,.132,.35],
+    [.582,-.203,.35],[.56,-.476,.359],[.55,-.642,.332]
   ].map(vec))
   const chest=surface(116,96,(a,t)=>{
     const {x:w,y,z:d}=torso.getPointAt(t)
     const sides=sin(a)**2
-    const folds=.009*sin(15*a+3*t)+.006*sin(30*t+3*sin(4*a))+.009*sin(18*a-9*t)
-    const creases=.012*sin(36*t+4*sides+2*sin(5*a))*T.MathUtils.smoothstep(t,.24,.68)
-    const bulge=(folds*(.4+sides)+creases)*T.MathUtils.smoothstep(t,0,.16)
-    const collar=.1*exp(-t*17)*Math.max(0,cos(a))
-    return [(w+bulge)*sin(a),y-collar,(d+bulge)*cos(a)+.124*y,.5+a/(2*pi),t]
+    const folds=.007*sin(13*a+4*t)+.005*sin(25*t+3*sin(4*a))+.007*sin(17*a-10*t)
+    const creases=.014*sin(38*t+4*sides+2*sin(5*a))*T.MathUtils.smoothstep(t,.18,.57)
+    const bulge=(folds*(.4+sides)+creases)*T.MathUtils.smoothstep(t,.08,.32)
+    const collar=.105*exp(-t*10)*(.5+.5*cos(a))**2
+    return [(w+bulge)*sin(a),y-collar,(d+bulge)*cos(a)+.18*y,.5+a/(2*pi),t]
   })
-  // The right shoulder sits slightly farther back, with both wrists on the home row.
-  mesh(body,chest,fabric).rotation.y=-.21
+  mesh(body,chest,fabric).rotation.y=-.07
   ellipsoid(body,black,[0,-.535,.02],.54,.256,.347)
   const fingers=[]
   for(const s of [-1,1]){
-    const elbow=[s*.777,.078,.305+.045*s]
+    const elbow=[s*.754,.073,.24+.028*s]
     const wrist=[s*.33,.127,.925]
     const mid=vec(elbow).lerp(vec(wrist),.5)
-    mid.y=.113
+    mid.y=.124
     const cuff=vec(wrist).lerp(mid,.26).toArray()
-    limb(body,sleeve,[[s*.412,.747,.07+.09*s],[s*.572,.674,.09+.12*s],[s*.67,.492,.12+.1*s],
-      [s*.749,.302,.163+.08*s],elbow,mid.toArray(),cuff],
-      [.1,.171,.181,.169,.151,.141,.138,.134,.126,.119,.099],.041)
+    limb(body,sleeve,[[s*.374,.742,.104+.036*s],[s*.532,.699,.119+.042*s],[s*.644,.506,.145+.039*s],
+      [s*.713,.28,.17+.032*s],elbow,mid.toArray(),cuff],
+      [.06,.155,.195,.173,.155,.152,.151,.146,.133,.126,.103],.041)
     limb(body,black,[cuff,wrist],[.096,.092,.08])
     const hand=new T.Group()
     hand.position.set(...wrist)
