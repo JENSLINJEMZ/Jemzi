@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art,turn,shirt,front) {
+export function studio(screen,city,art,turn,shirt,front,side) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -101,10 +101,18 @@ export function studio(screen,city,art,turn,shirt,front) {
   // Backlit keyboard with one instanced key mesh.
   bar(station,black,0,.045,1.16,1.7,.09,.58,.04)
   bar(station,glow,0,.093,1.16,1.64,.012,.54)
-  const keys=new T.InstancedMesh(new T.BoxGeometry(.087,.064,.088),black,80)
+  const keys=new T.InstancedMesh(new RoundedBoxGeometry(.087,.064,.088,1,.009),black,80)
   for(let i=0;i<80;i++)keys.setMatrixAt(i,new T.Matrix4().makeTranslation((i%16-7.5)*.102,.13,.95+Math.floor(i/16)*.105))
   station.add(keys)
+  const caps=panel(1024,320)
+  const rows=[' 1234567890-= ← ',' QWERTYUIOP[]   ',' ASDFGHJKL;   ↵ ',' ZXCVBNM,./  ↑  ','             ←↓→']
+  rows.forEach((row,j)=>[...row].forEach((key,i)=>caps.text(key,i*64+23,j*64+37,'#cbdb9d',26)))
+  add(station,new T.PlaneGeometry(16*.102,5*.105),new T.MeshBasicMaterial({
+    map:texture(caps.canvas),transparent:true,depthWrite:false
+  }),0,.163,1.16).rotation.x=-Math.PI/2
   oval(black,1.24,.056,1.25,.16,.08,.25)
+  oval(glow,1.24,.036,1.25,.161,.006,.251)
+  oval(glow,1.24,.128,1.16,.012,.012,.047)
   const pc=cabinet(room)
   pc.group.position.set(3.18,0,.26)
   pc.group.rotation.y=-.49
@@ -144,7 +152,7 @@ export function studio(screen,city,art,turn,shirt,front) {
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,art,turn,shirt,center,front)
+  const avatar=figure(room,art,turn,shirt,center,front,side)
   let w,h,opening,offsetX,offsetY
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
@@ -173,6 +181,19 @@ export function studio(screen,city,art,turn,shirt,front) {
     seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
+    // Round the near edge of the tower at desk height, with the keys in frame.
+    const exit=1-smooth(p,14.23,16.65)
+    const sideView=smooth(p,12.45,14.16)*exit
+    point.x+=sideView*(3.18-point.x)
+    point.y+=sideView*(1.27-point.y)
+    point.z+=smooth(p,12.47,13.24)*exit*(1.57+.3*(p-14)-point.z)
+    aim.x+=sideView*(.28-aim.x)
+    aim.y+=sideView*(.86-aim.y)
+    aim.z+=sideView*((narrow?1.92:1.66)-aim.z)
+    // Keep the case in the shot before passing behind the chair.
+    const wide=smooth(p,14.55,16.2)*(1-smooth(p,16.2,17.85))
+    point.x+=1.04*wide
+    aim.x+=.38*wide
     // Leave room for the cuffs before the top of the panel crosses the shot.
     aim.y-=.098*smooth(p,.45,3.35)*(1-smooth(p,3.38,4.4))
     aim.y+=.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))

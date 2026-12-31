@@ -4,11 +4,26 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import {Box3,Group,Texture,Vector3} from 'three'
 import {figure} from './figure.js'
+import {seatedBody} from './seated.js'
+
+test('both hands reach the keys in the right-hand view',()=>{
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
+  assert.equal(fingers.length,8)
+  for(const digit of fingers)digit.rotation.x=.11
+  body.updateMatrixWorld()
+  for(const [i,digit] of fingers.entries()){
+    const tip=new Box3().setFromObject(digit)
+    const center=tip.getCenter(new Vector3())
+    assert.ok(center.x*(i%2?-1:1)>.2&&Math.abs(center.x)<.82)
+    assert.ok(tip.min.z>.88&&tip.max.z<1.45)
+    assert.ok(Math.abs(tip.min.y-.162)<.012,'pressed fingertip meets the keycap')
+  }
+})
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const room=new Group(),art=new Texture({naturalWidth:1254})
-  const outfit=new Texture()
-  const draw=figure(room,art,new Texture(),new Texture(),new Vector3(0,1.29,2.27),outfit)
+  const outfit=new Texture(),side=new Texture()
+  const draw=figure(room,art,new Texture(),new Texture(),new Vector3(0,1.29,2.27),outfit,side)
   const face=room.children.find(o=>o.isPoints)
   const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
   assert.equal(garment.material.transparent,false)
@@ -23,11 +38,16 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
   const sleeves=[]
+  let skull
   room.traverse(part=>{
-    if(part.material?.uniforms.sleeve?.value)sleeves.push(part)
+    const uniforms=part.material?.uniforms
+    if(uniforms?.sleeve?.value)sleeves.push(part)
+    if(uniforms?.side&&uniforms.turn)skull=part
   })
+  assert.equal(skull.material.uniforms.side.value,side)
   assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
+    assert.equal(sleeve.material.uniforms.side.value,side)
     assert.equal(sleeve.material.transparent,false)
     const bounds=new Box3().setFromObject(sleeve)
     assert.ok(bounds.max.y>.75&&bounds.min.z<1.7,'fabric extends from shoulder to cuff')
@@ -35,7 +55,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   const renderer={domElement:{width:1280,height:720}}
   const eye=new Vector3(-.41,1.46,.54)
-  for(const p of [0,.5,1.45,2.8,3.45,4.99,5,15,17,4.99,3.45,2.8,.5,0]){
+  for(const p of [0,.5,1.45,2.8,3.45,4.99,5,14,17,14,4.99,3.45,2.8,.5,0]){
     eye.y=1.46+Math.min(p,4)*.25
     draw(p,0,0,12+p,renderer,{x:0,y:0,active:0},eye)
     assert.equal(sleeves[0].material.uniforms.time.value,12+p)
@@ -44,6 +64,9 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     room.traverseVisible(o=>visible.push(o))
     assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
+    assert.equal(visible.includes(skull),p>=5)
+    if(p===14)assert.ok(skull.parent.rotation.y<-.4)
+    else assert.ok(Math.abs(skull.parent.rotation.y)<.001)
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)
     const {start,count}=face.geometry.drawRange
@@ -58,7 +81,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   draw(16,0,0,0,renderer,{x:0,y:0,active:0},eye)
   assert.equal(sleeves[0].material.uniforms.time.value,0)
-  const shoulders=new Box3(),head=new Box3(),arms=[new Box3(),new Box3()],v=new Vector3()
+  const shoulders=new Box3(),head=new Box3(),v=new Vector3()
   room.updateMatrixWorld()
   room.traverseVisible(part=>{
     if(!part.isMesh)return
@@ -67,8 +90,6 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
       v.fromBufferAttribute(points,i).applyMatrix4(part.matrixWorld)
       if(v.y>1.1)head.expandByPoint(v)
       if(v.y>.5&&v.y<.8)shoulders.expandByPoint(v)
-      // Measure each sleeve just above the bend of the elbow.
-      if(v.y>.23&&v.y<.245&&v.z>2.08&&Math.abs(v.x)>.61)arms[Number(v.x>0)].expandByPoint(v)
     }
   })
   const span=shoulders.getSize(new Vector3()),profile=head.getSize(new Vector3())
@@ -76,7 +97,17 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.ok(span.x/front>2.15&&span.x/front<2.45,'front shoulder width')
   assert.ok(span.x/profile.x>2.45&&span.x/profile.x<2.8,'rear shoulder width')
   assert.ok(span.z/profile.z>.8&&span.z/profile.z<1,'side profile depth')
-  for(const arm of arms){
+  for(const sleeve of sleeves){
+    // A world-height slice also catches the raised forearm in the typing pose.
+    // Follow one cross-section of each sleeve just above the elbow instead.
+    const arm=new Box3()
+    const {position,uv}=sleeve.geometry.attributes
+    const {heightSegments}=sleeve.geometry.parameters
+    const section=Math.round(heightSegments*.42)
+    for(let i=0;i<position.count;i++){
+      if(Math.round(uv.getY(i)*heightSegments)===section)
+        arm.expandByPoint(v.fromBufferAttribute(position,i))
+    }
     const thickness=arm.getSize(v).z/profile.x
     assert.ok(thickness>.37&&thickness<.5,'upper arm thickness')
   }
@@ -129,6 +160,15 @@ test('production tour, navigation and fallback', async t => {
       await page.waitForFunction(()=>scrollY>30)
       await page.click('.tour')
       assert.equal(await page.getAttribute('.tour','aria-pressed'),'false')
+    }
+    if(!fallback){
+      if(mobile)await page.evaluate(()=>scrollTo(0,(document.body.offsetHeight-innerHeight)*.1415))
+      else await page.click('button[aria-label="Workstation"]')
+      await page.waitForFunction(()=>Math.abs(scrollY/(document.body.offsetHeight-innerHeight)-.1415)<.0005)
+      await page.waitForSelector('button[aria-label="Workstation"][aria-current]',{state:'attached'})
+      assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/side.png'))))
+      await page.keyboard.press('Home')
+      await page.waitForSelector('#home:not([inert]) .primary')
     }
     await page.click('#home .primary')
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#projects')).opacity==='1')

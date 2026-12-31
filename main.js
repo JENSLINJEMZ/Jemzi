@@ -4,7 +4,7 @@ import {projectSigns,stops} from './projects.js'
 
 const $=selector=>document.querySelector(selector)
 const sections=Array.from(document.querySelectorAll('main section'))
-const points=[0,15,52,stops[0],100]
+const points=[0,14.15,52,stops[0],100]
 const details=Array.from(document.querySelectorAll('#about p,#about .primary'))
 const nav=Array.from(document.querySelectorAll('nav a'))
 const cover=$('#cover'), shade=$('#shade'), world=$('#world')
@@ -160,7 +160,8 @@ function frame(now){
   if(playing){
     const reading=(p>27&&p<40)||(p>44&&p<55)
     const typing=smooth(p,2.05,2.7)*(1-smooth(p,3.61,3.99))
-    p=Math.min(100,p+dt*(reading?1.65:2.8-2.2*typing))
+    const side=smooth(p,11.8,13.55)*(1-smooth(p,14.65,16.7))
+    p=Math.min(100,p+dt*(reading?1.65:2.8-2.2*typing-1.93*side))
     seek(p)
     if(p===100)stop()
   }else if(jump){
@@ -221,7 +222,7 @@ function frame(now){
   shade.style.backgroundColor=flash?'rgba(3,5,8,'+flash+')':''
   const immersive=document.body.classList.contains('immersive')
   shade.style.opacity=Math.max(flash,alpha[2],immersive?0:Math.max(alpha[3]*.8,alpha[4]))
-  const scene=still?(p<4?0:p<25?15:p<45?Math.min(p,40):p<56?points[2]:p<91?stops[projects.index]:100):p
+  const scene=still?(p<4?0:p<25?points[1]:p<45?Math.min(p,40):p<56?points[2]:p<91?stops[projects.index]:100):p
   if(draw)draw(scene,x,y,time,pointer,alpha[4])
   const label=p<25?'01   /   Workstation':p<31?'02   /   Proxy':p<39?'03   /   Repeater':''
   if($('.scene-label').textContent!==label)$('.scene-label').textContent=label

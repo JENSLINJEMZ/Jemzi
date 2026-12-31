@@ -88,8 +88,8 @@ function typingPose(front,uniforms){
   }))
 }
 
-export function figure(room,art,turn,shirt,center,frontArt){
-  const {body,rear,clock,lift}=seatedBody(turn,shirt)
+export function figure(room,art,turn,shirt,center,frontArt,sideArt){
+  const {body,rear,clock,lift,fingers}=seatedBody(turn,shirt,sideArt)
   const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
     trail:{value:trail},time:clock,turn:{value:new T.Vector2()},reveal:{value:0},
@@ -171,6 +171,15 @@ export function figure(room,art,turn,shirt,center,frontArt){
     lift.value=breath
     rear.position.set(0,center.y-.022+breath,.135)
     rear.rotation.x=.035+.012*Math.sin(time*.79)
+    // Glance toward the tower as it clears the desk, then return to the screen.
+    rear.rotation.y=-.5*smooth(p,11.9,13.55)*(1-smooth(p,14.35,16.75))
+    if(body.visible){
+      const beat=time*5.5+.25*Math.sin(time*3)
+      fingers.forEach((digit,i)=>{
+        const phase=(beat+10-i)%10
+        digit.rotation.x=.11*(1-smooth(Math.abs(phase-1),0,.65))
+      })
+    }
     if(!front){last=-1;return}
 
     uniforms.reveal.value=smooth(p,.08,2.45)
