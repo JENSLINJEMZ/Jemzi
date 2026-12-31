@@ -174,8 +174,8 @@ export function figure(room,art,shirt,center,frontArt,sideArt){
     body.visible=!front&&p<21
     clock.value=time
     lift.value=breath
-    hood.position.set(0,center.y+breath,.088)
-    hood.rotation.x=.035+.012*Math.sin(time*.79)
+    hood.position.set(0,center.y-.026+breath,.191)
+    hood.rotation.x=.099+.012*Math.sin(time*.79)
     if(body.visible){
       const beat=time*5.5+.25*Math.sin(time*3)
       fingers.forEach((digit,i)=>{

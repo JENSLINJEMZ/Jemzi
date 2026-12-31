@@ -39,13 +39,13 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     contacts.add(press.getX(i))
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
-  const sleeves=[]
-  let hood,chest
+  const sleeves=[],panels=[]
+  let hood
   room.traverse(part=>{
     const uniforms=part.material?.uniforms
     if(uniforms?.sleeve?.value)sleeves.push(part)
     if(uniforms?.hood?.value)hood=part
-    else if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)chest=part
+    else if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)panels.push(part)
   })
   assert.equal(hood.material.uniforms.side.value,side)
   assert.equal(hood.material.uniforms.time,face.material.uniforms.time)
@@ -54,12 +54,26 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.equal(fabricUV.count,shape.count)
   const crown=1254*(1-fabricUV.getY(0)),collar=1254*(1-fabricUV.getY(fabricUV.count-1))
   assert.ok(Math.abs(crown-54)<.01&&Math.abs(collar-654)<.01,'hood maps from crown to collar')
-  assert.equal(chest.material.uniforms.side.value,side)
+  assert.equal(panels.length,2)
+  const edges=[]
+  for(const panel of panels){
+    assert.equal(panel.material.uniforms.side.value,side)
+    const {position}=panel.geometry.attributes
+    const width=panel.geometry.parameters.widthSegments
+    for(let row=0;row<position.count;row+=width+1){
+      edges.push(new Vector3().fromBufferAttribute(position,row),new Vector3().fromBufferAttribute(position,row+width))
+    }
+  }
   assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
     assert.equal(sleeve.material.uniforms.side.value,side)
     const {fabricUV,position}=sleeve.geometry.attributes
     assert.equal(fabricUV.count,position.count)
+    assert.equal(sleeve.material.uniforms.lift,panels[0].material.uniforms.lift,'the seam moves together during breathing')
+    for(let i=0;i<=sleeve.geometry.parameters.widthSegments;i++){
+      const point=new Vector3().fromBufferAttribute(position,i)
+      assert.ok(edges.some(edge=>edge.distanceTo(point)<1e-6),'sleeve joins the torso at every stitch')
+    }
     const shoulder=1254*(1-fabricUV.getY(0)),cuff=1254*(1-fabricUV.getY(fabricUV.count-1))
     assert.ok(shoulder>=635&&shoulder<=647&&cuff>=1089&&cuff<=1201,'sleeve runs from shoulder to cuff in side.png')
     assert.equal(sleeve.material.transparent,false)
@@ -118,12 +132,9 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     // Follow one cross-section of each sleeve just above the elbow instead.
     const arm=new Box3()
     const {position,uv}=sleeve.geometry.attributes
-    const {heightSegments}=sleeve.geometry.parameters
-    const section=Math.round(heightSegments*.42)
-    for(let i=0;i<position.count;i++){
-      if(Math.round(uv.getY(i)*heightSegments)===section)
-        arm.expandByPoint(v.fromBufferAttribute(position,i))
-    }
+    const stride=sleeve.geometry.parameters.widthSegments+1
+    const start=Math.round(.42/uv.getY(stride))*stride
+    for(let i=start;i<start+stride;i++)arm.expandByPoint(v.fromBufferAttribute(position,i))
     const thickness=arm.getSize(v).z/profile.x
     assert.ok(thickness>.37&&thickness<.5,'upper arm thickness')
   }
