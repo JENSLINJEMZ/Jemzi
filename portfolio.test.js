@@ -7,7 +7,7 @@ import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture(),new Texture(),new Texture())
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -47,9 +47,14 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     if(uniforms?.turn?.value===turn)skull=part
     if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)chest=part
   })
-  assert.equal(skull.material.uniforms.portrait.value,art)
   assert.equal(skull.material.uniforms.side.value,side)
-  assert.equal(chest.material.uniforms.front.value,outfit)
+  assert.equal(chest.material.uniforms.side.value,side)
+  const {position:shape,uv:rows}=skull.geometry.attributes
+  const glasses=new Box3()
+  for(let i=0;i<rows.count;i++){
+    if(Math.abs(rows.getX(i)-315)<3)glasses.expandByPoint(new Vector3().fromBufferAttribute(shape,i))
+  }
+  assert.ok(glasses.min.z<(330-450)/650&&glasses.max.z>(600-450)/650,'eye line covers the ear and near lens of side.png')
   const curls=skull.parent.children.find(part=>part.isPoints)
   assert.equal(curls.geometry.attributes.position,skull.geometry.attributes.position)
   const {count}=curls.geometry.drawRange
@@ -59,7 +64,8 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(sleeve.material.uniforms.side.value,side)
     const {fabricUV,position}=sleeve.geometry.attributes
     assert.equal(fabricUV.count,position.count)
-    assert.ok(fabricUV.getY(0)>.5&&fabricUV.getY(fabricUV.count-1)<.2,'sleeve runs from shoulder to cuff')
+    const shoulder=1254*(1-fabricUV.getY(0)),cuff=1254*(1-fabricUV.getY(fabricUV.count-1))
+    assert.ok(shoulder>=635&&shoulder<=647&&cuff>=1089&&cuff<=1201,'sleeve runs from shoulder to cuff in side.png')
     assert.equal(sleeve.material.transparent,false)
     const bounds=new Box3().setFromObject(sleeve)
     assert.ok(bounds.max.y>.75&&bounds.min.z<1.7,'fabric extends from shoulder to cuff')
