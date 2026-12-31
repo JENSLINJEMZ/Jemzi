@@ -7,7 +7,7 @@ import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture(),new Texture())
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -22,8 +22,8 @@ test('both hands reach the keys in the right-hand view',()=>{
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const room=new Group(),art=new Texture({naturalWidth:1254})
-  const outfit=new Texture(),side=new Texture(),mark=new Texture()
-  const draw=figure(room,art,new Vector3(0,1.29,2.27),outfit,side,mark)
+  const outfit=new Texture(),side=new Texture(),mark=new Texture(),maskArt=new Texture()
+  const draw=figure(room,art,new Vector3(0,1.29,2.27),outfit,side,mark,maskArt)
   const face=room.children.find(o=>o.isPoints)
   const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
   assert.equal(garment.material.transparent,false)
@@ -49,6 +49,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     else if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)panels.push(part)
   })
   assert.equal(hood.material.uniforms.side.value,side)
+  assert.equal(hood.material.uniforms.portrait.value,maskArt,'the side mask is separate from the opening portrait')
   assert.equal(hood.material.uniforms.time,face.material.uniforms.time)
   assert.equal(hood.material.transparent,false)
   assert.equal(drape.material.uniforms.lift,panels[0].material.uniforms.lift)
@@ -56,6 +57,10 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.equal(drape.material.transparent,false)
   const {position:shape,fabricUV}=hood.geometry.attributes
   assert.equal(fabricUV.count,shape.count)
+  const lenses=hood.children.filter(o=>o.isMesh&&o.material.transparent&&!o.material.map)
+  assert.equal(lenses.length,2,'two tinted lenses follow the hood')
+  const frames=lenses.map(o=>new Box3().setFromBufferAttribute(o.geometry.attributes.position))
+  assert.ok(frames[0].max.x<0&&frames[1].min.x>0,'lenses sit on either side of the nose')
   const headset=new Set(),badges=[]
   hood.traverse(o=>{
     if(o!==hood)headset.add(o)
@@ -234,6 +239,7 @@ test('production tour, navigation and fallback', async t => {
       await page.waitForSelector('button[aria-label="Workstation"][aria-current]',{state:'attached'})
       const assets=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname))
       assert.ok(assets.includes('/side.png'))
+      assert.ok(assets.includes('/jj-hood.png'))
       assert.ok(!assets.includes('/shirt.png'))
       assert.ok(!assets.includes('/turnaround.png'))
       await page.keyboard.press('Home')
