@@ -4,6 +4,9 @@ import {seatedBody} from './seated.js'
 
 // The opening lens fits this same head to the cover, independent of body scale.
 export const portraitSize=1.15
+// In front.png the keyboard spans x=302..940, with the mouse centred at x=176.
+const deskScale=1.08
+export const keyboardScale=638*portraitSize/636*deskScale/1.7
 
 // Use the same moving edge for the particle shoulders and the fabric beneath them.
 const neckline=`
@@ -33,7 +36,9 @@ function typingPose(front,uniforms){
     const sleeve=Math.sqrt(Math.max(0,1-((Math.abs(x)-.58)/.19)**2))
     const torso=(.19*chest+.145*sleeve-.12)*smooth(-y,.24,.68)
     const z=T.MathUtils.lerp(torso,.34,smooth(row,875,1066))+.32*smooth(row,1066,1254)
-    position.setXYZ(i,x*portraitSize,y*portraitSize,z)
+    // Widen the desk and the fingertips together, anchored at the wrists.
+    const scale=1+(deskScale-1)*smooth(row,966,1096)
+    position.setXYZ(i,x*portraitSize*scale,(y-(scale-1)*Math.max(0,row-1066)/636)*portraitSize,z)
     if(row>995&&row<1132){
       const tip=u*1254+Math.sign(x)*Math.min(0,row-1103)*.52
       const bend=smooth(row,995,1090)*(1-smooth(row,1108,1132))
@@ -171,13 +176,11 @@ export function figure(room,art,turn,shirt,center,frontArt,sideArt){
     lift.value=breath
     rear.position.set(0,center.y-.022+breath,.135)
     rear.rotation.x=.035+.012*Math.sin(time*.79)
-    // Glance toward the tower as it clears the desk, then return to the screen.
-    rear.rotation.y=-.5*smooth(p,11.9,13.55)*(1-smooth(p,14.35,16.75))
     if(body.visible){
       const beat=time*5.5+.25*Math.sin(time*3)
       fingers.forEach((digit,i)=>{
         const phase=(beat+10-i)%10
-        digit.rotation.x=.11*(1-smooth(Math.abs(phase-1),0,.65))
+        digit.rotation.x=.075*(1-smooth(Math.abs(phase-1),0,.65))
       })
     }
     if(!front){last=-1;return}

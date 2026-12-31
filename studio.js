@@ -5,7 +5,7 @@ import {panel,codeScreen,smooth} from './display.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { alienware } from './alienware.js'
 import { cabinet } from './cabinet.js'
-import { figure,portraitSize } from './figure.js'
+import { figure,portraitSize,keyboardScale } from './figure.js'
 
 const lime = 0xc1ff0a
 function texture(source){
@@ -36,7 +36,7 @@ export function studio(screen,city,art,turn,shirt,front,side) {
     return add(parent,geometry,m,x,y,z)
   }
   function oval(m,x,y,z,w,h,d){
-    const o=add(station,new T.SphereGeometry(1,40,24),m,x,y,z)
+    const o=add(controls,new T.SphereGeometry(1,40,24),m,x,y,z)
     o.scale.set(w,h,d)
     return o
   }
@@ -98,21 +98,26 @@ export function studio(screen,city,art,turn,shirt,front,side) {
   vertical.rotation.y=.52
   alienware(main,screenMap)
   alienware(vertical,texture(codeScreen()),true)
-  // Backlit keyboard with one instanced key mesh.
-  bar(station,black,0,.045,1.16,1.7,.09,.58,.04)
-  bar(station,glow,0,.093,1.16,1.64,.012,.54)
+  // Match the opening artwork's keyboard, mouse and gap as one desk layout.
+  const controls=new T.Group()
+  station.add(controls)
+  controls.position.z=1.225
+  controls.scale.setScalar(keyboardScale)
+  bar(controls,black,0,.045,0,1.7,.09,.58,.04)
+  bar(controls,glow,0,.093,0,1.64,.012,.54)
   const keys=new T.InstancedMesh(new RoundedBoxGeometry(.087,.064,.088,1,.009),black,80)
-  for(let i=0;i<80;i++)keys.setMatrixAt(i,new T.Matrix4().makeTranslation((i%16-7.5)*.102,.13,.95+Math.floor(i/16)*.105))
-  station.add(keys)
+  for(let i=0;i<80;i++)keys.setMatrixAt(i,new T.Matrix4().makeTranslation((i%16-7.5)*.102,.13,(Math.floor(i/16)-2)*.105))
+  controls.add(keys)
   const caps=panel(1024,320)
   const rows=[' 1234567890-= ← ',' QWERTYUIOP[]   ',' ASDFGHJKL;   ↵ ',' ZXCVBNM,./  ↑  ','             ←↓→']
   rows.forEach((row,j)=>[...row].forEach((key,i)=>caps.text(key,i*64+23,j*64+37,'#cbdb9d',26)))
-  add(station,new T.PlaneGeometry(16*.102,5*.105),new T.MeshBasicMaterial({
+  add(controls,new T.PlaneGeometry(16*.102,5*.105),new T.MeshBasicMaterial({
     map:texture(caps.canvas),transparent:true,depthWrite:false
-  }),0,.163,1.16).rotation.x=-Math.PI/2
-  oval(black,1.24,.056,1.25,.16,.08,.25)
-  oval(glow,1.24,.036,1.25,.161,.006,.251)
-  oval(glow,1.24,.128,1.16,.012,.012,.047)
+  }),0,.163,0).rotation.x=-Math.PI/2
+  const mouseX=1.7*(621-176)/638
+  oval(black,mouseX,.056,.09,.16,.08,.25)
+  oval(glow,mouseX,.036,.09,.161,.006,.251)
+  oval(glow,mouseX,.128,0,.012,.012,.047)
   const pc=cabinet(room)
   pc.group.position.set(3.18,0,.26)
   pc.group.rotation.y=-.49
@@ -181,19 +186,6 @@ export function studio(screen,city,art,turn,shirt,front,side) {
     seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
-    // Round the near edge of the tower at desk height, with the keys in frame.
-    const exit=1-smooth(p,14.23,16.65)
-    const sideView=smooth(p,12.45,14.16)*exit
-    point.x+=sideView*(3.18-point.x)
-    point.y+=sideView*(1.27-point.y)
-    point.z+=smooth(p,12.47,13.24)*exit*(1.57+.3*(p-14)-point.z)
-    aim.x+=sideView*(.28-aim.x)
-    aim.y+=sideView*(.86-aim.y)
-    aim.z+=sideView*((narrow?1.92:1.66)-aim.z)
-    // Keep the case in the shot before passing behind the chair.
-    const wide=smooth(p,14.55,16.2)*(1-smooth(p,16.2,17.85))
-    point.x+=1.04*wide
-    aim.x+=.38*wide
     // Leave room for the cuffs before the top of the panel crosses the shot.
     aim.y-=.098*smooth(p,.45,3.35)*(1-smooth(p,3.38,4.4))
     aim.y+=.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))

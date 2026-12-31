@@ -4,7 +4,7 @@ import {projectSigns,stops} from './projects.js'
 
 const $=selector=>document.querySelector(selector)
 const sections=Array.from(document.querySelectorAll('main section'))
-const points=[0,14.15,52,stops[0],100]
+const points=[0,15,52,stops[0],100]
 const details=Array.from(document.querySelectorAll('#about p,#about .primary'))
 const nav=Array.from(document.querySelectorAll('nav a'))
 const cover=$('#cover'), shade=$('#shade'), world=$('#world')
@@ -160,8 +160,7 @@ function frame(now){
   if(playing){
     const reading=(p>27&&p<40)||(p>44&&p<55)
     const typing=smooth(p,2.05,2.7)*(1-smooth(p,3.61,3.99))
-    const side=smooth(p,11.8,13.55)*(1-smooth(p,14.65,16.7))
-    p=Math.min(100,p+dt*(reading?1.65:2.8-2.2*typing-1.93*side))
+    p=Math.min(100,p+dt*(reading?1.65:2.8-2.2*typing))
     seek(p)
     if(p===100)stop()
   }else if(jump){

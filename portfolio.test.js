@@ -3,37 +3,39 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import {Box3,Group,Texture,Vector3} from 'three'
-import {figure} from './figure.js'
+import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
   const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
   assert.equal(fingers.length,8)
-  for(const digit of fingers)digit.rotation.x=.11
+  for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
   for(const [i,digit] of fingers.entries()){
     const tip=new Box3().setFromObject(digit)
     const center=tip.getCenter(new Vector3())
-    assert.ok(center.x*(i%2?-1:1)>.2&&Math.abs(center.x)<.82)
-    assert.ok(tip.min.z>.88&&tip.max.z<1.45)
-    assert.ok(Math.abs(tip.min.y-.162)<.012,'pressed fingertip meets the keycap')
+    assert.ok(center.x*(i%2?-1:1)>.1&&Math.abs(center.x)<.85*keyboardScale)
+    assert.ok(tip.min.z>1.225-.29*keyboardScale&&tip.max.z<1.225+.29*keyboardScale)
+    assert.ok(Math.abs(tip.min.y-.162*keyboardScale)<.008,'pressed fingertip meets the keycap')
   }
 })
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const room=new Group(),art=new Texture({naturalWidth:1254})
-  const outfit=new Texture(),side=new Texture()
-  const draw=figure(room,art,new Texture(),new Texture(),new Vector3(0,1.29,2.27),outfit,side)
+  const outfit=new Texture(),side=new Texture(),turn=new Texture()
+  const draw=figure(room,art,turn,new Texture(),new Vector3(0,1.29,2.27),outfit,side)
   const face=room.children.find(o=>o.isPoints)
   const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
   assert.equal(garment.material.transparent,false)
   assert.equal(garment.material.uniforms.time,face.material.uniforms.time)
   assert.equal(garment.material.uniforms.reveal,face.material.uniforms.reveal)
-  const {press,uv}=garment.geometry.attributes
+  const {press,uv,position}=garment.geometry.attributes
   const contacts=new Set()
   for(let i=0;i<press.count;i++){
     if(press.getY(i)<.95)continue
     assert.ok(uv.getY(i)>.1&&uv.getY(i)<.15,'only the fingertips depress the keys')
+    const width=position.getX(i)*638/(uv.getX(i)*1254-635)
+    assert.ok(Math.abs(width-1.7*keyboardScale)<.005,'front and side keyboards have the same width')
     contacts.add(press.getX(i))
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
@@ -42,9 +44,9 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   room.traverse(part=>{
     const uniforms=part.material?.uniforms
     if(uniforms?.sleeve?.value)sleeves.push(part)
-    if(uniforms?.side&&uniforms.turn)skull=part
+    if(uniforms?.turn?.value===turn)skull=part
   })
-  assert.equal(skull.material.uniforms.side.value,side)
+  assert.ok(skull,'the profile uses the original turnaround artwork')
   assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
     assert.equal(sleeve.material.uniforms.side.value,side)
@@ -65,8 +67,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
     assert.equal(visible.includes(skull),p>=5)
-    if(p===14)assert.ok(skull.parent.rotation.y<-.4)
-    else assert.ok(Math.abs(skull.parent.rotation.y)<.001)
+    assert.equal(skull.parent.rotation.y,0,'head stays directed at the screen')
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)
     const {start,count}=face.geometry.drawRange
@@ -162,9 +163,9 @@ test('production tour, navigation and fallback', async t => {
       assert.equal(await page.getAttribute('.tour','aria-pressed'),'false')
     }
     if(!fallback){
-      if(mobile)await page.evaluate(()=>scrollTo(0,(document.body.offsetHeight-innerHeight)*.1415))
+      if(mobile)await page.evaluate(()=>scrollTo(0,(document.body.offsetHeight-innerHeight)*.15))
       else await page.click('button[aria-label="Workstation"]')
-      await page.waitForFunction(()=>Math.abs(scrollY/(document.body.offsetHeight-innerHeight)-.1415)<.0005)
+      await page.waitForFunction(()=>Math.abs(scrollY/(document.body.offsetHeight-innerHeight)-.15)<.0005)
       await page.waitForSelector('button[aria-label="Workstation"][aria-current]',{state:'attached'})
       assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/side.png'))))
       await page.keyboard.press('Home')
