@@ -7,7 +7,7 @@ import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture())
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -22,8 +22,8 @@ test('both hands reach the keys in the right-hand view',()=>{
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const room=new Group(),art=new Texture({naturalWidth:1254})
-  const outfit=new Texture(),side=new Texture()
-  const draw=figure(room,art,new Texture(),new Vector3(0,1.29,2.27),outfit,side)
+  const outfit=new Texture(),side=new Texture(),mark=new Texture()
+  const draw=figure(room,art,new Texture(),new Vector3(0,1.29,2.27),outfit,side,mark)
   const face=room.children.find(o=>o.isPoints)
   const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
   assert.equal(garment.material.transparent,false)
@@ -52,12 +52,17 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.equal(hood.material.transparent,false)
   const {position:shape,fabricUV}=hood.geometry.attributes
   assert.equal(fabricUV.count,shape.count)
+  const halo=hood.children.find(o=>o.isSprite)
+  assert.ok(halo.material.depthTest&&!halo.material.depthWrite,'the hood occludes its glow')
+  const binding=new Box3().setFromBufferAttribute(fabricUV)
+  assert.ok(binding.min.z<0&&binding.max.z>0,'the illuminated rim surrounds a recessed opening')
   const crown=1254*(1-fabricUV.getY(0)),collar=1254*(1-fabricUV.getY(fabricUV.count-1))
   assert.ok(Math.abs(crown-54)<.01&&Math.abs(collar-654)<.01,'hood maps from crown to collar')
   assert.equal(panels.length,2)
   const edges=[]
   for(const panel of panels){
     assert.equal(panel.material.uniforms.side.value,side)
+    assert.equal(panel.material.uniforms.mark.value,mark)
     const {position}=panel.geometry.attributes
     const width=panel.geometry.parameters.widthSegments
     for(let row=0;row<position.count;row+=width+1){
@@ -93,6 +98,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
     assert.equal(visible.includes(hood),p>=5)
+    assert.equal(visible.includes(halo),p>=5)
     assert.equal(hood.rotation.y,0,'hood stays directed at the screen')
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)

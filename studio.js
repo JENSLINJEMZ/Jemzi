@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art,shirt,front,side) {
+export function studio(screen,city,art,shirt,front,side,mark) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -79,6 +79,14 @@ export function studio(screen,city,art,shirt,front,side) {
   bar(station,glow,.32,-.15,.5,8.35,.012,3.01)
   const pad=panel(1024,360)
   pad.box(0,0,1024,360,'#151817')
+  // Bake the keyboard's light spill into the desk mat, beneath the keycaps.
+  pad.c.save()
+  pad.c.shadowColor='#bfff00'
+  for(const blur of [68,22]){
+    pad.c.shadowBlur=blur
+    pad.box(266,127,346,115,'#536309')
+  }
+  pad.c.restore()
   for(let i=0;i<1024;i+=24)pad.box(i,10,2,i%96===0?16:6,'#868b7a')
   pad.text('// JEMZ',840,330,'#c1ff0a',30)
   const mat=add(station,new T.PlaneGeometry(3.67,1.29),new T.MeshBasicMaterial({map:texture(pad.canvas)}),.26,.005,1.21)
@@ -103,6 +111,7 @@ export function studio(screen,city,art,shirt,front,side) {
   station.add(controls)
   controls.position.z=1.225
   controls.scale.setScalar(keyboardScale)
+  lamp(lime,.072,0,.115,controls.position.z)
   bar(controls,black,0,.045,0,1.7,.09,.58,.04)
   bar(controls,glow,0,.093,0,1.64,.012,.54)
   const keys=new T.InstancedMesh(new RoundedBoxGeometry(.087,.064,.088,1,.009),black,80)
@@ -157,7 +166,7 @@ export function studio(screen,city,art,shirt,front,side) {
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,art,shirt,center,front,side)
+  const avatar=figure(room,art,shirt,center,front,side,mark)
   let w,h,opening,offsetX,offsetY
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25

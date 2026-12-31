@@ -6,8 +6,8 @@ const vec=p=>new T.Vector3(...p)
 
 // Cross sections of the raised hood in side.png: row, half width, nape and brim.
 const hoodRows=[
-  [54,0,402,402],[63,58,382,449],[90,103,351,501],
-  [140,149,317,569],[192,181,288,642],[220,192,277,690],
+  [54,0,434,434],[63,72,374,498],[90,123,335,548],
+  [140,166,302,608],[192,191,282,657],[220,196,275,690],
   [244,199,270,715],[269,204,265,718],[319,207,266,698],
   [363,205,273,675],[410,198,275,651],[448,190,284,628],
   [473,185,271,612],[496,181,283,597],[519,183,273,580],
@@ -39,46 +39,75 @@ function hoodSurface(){
     const h=(row-412)/182
     const lip=f-175*Math.sqrt(Math.max(0,1-h*h))*(1-.32*h)
     const inset=T.MathUtils.smoothstep(u-lip,0,68)
-    const seam=6*exp(-(((u-lip+9)/9)**2))*T.MathUtils.smoothstep(1-abs(h),0,.12)
+    // Signed distance from the aperture keeps the lit binding on both sides of the rim.
+    const edge=(Math.hypot((f-u)/(175*(1-.32*h)),h)-1)*.27
+    const seam=9*exp(-(((edge-.017)/.014)**2))
     const gather=T.MathUtils.smoothstep(row,370,522)
     const folds=(2+8*gather)*sin(.082*row+3*c+sin(4*a))+.016*w*sin(7*a+.03*row)
     const skirt=T.MathUtils.smoothstep(row,482,584)*(1-T.MathUtils.smoothstep(row,584,654))
     const drape=(seam+folds)*sin(pi*t)+skirt*(17+10*sin(.106*row+4*c+sin(a)))
-    const x=(w+drape+42*skirt-52*inset)*sin(a)
-    const fall=18*gather*(c+.48*sin(a)**2)+skirt*(38-25*c)
-    const z=u+c*drape-24*inset
-    fabric.push(u/1254,1-row/1254)
+    const x=(w+drape+57*skirt-59*inset)*sin(a)
+    const fall=18*gather*(c+.48*sin(a)**2)+skirt*(33-31*c)
+    const z=u+c*drape-24*inset-22*gather
+    const crown=1-T.MathUtils.smoothstep(row,85,219)
+    fabric.push((u-crown*(23+32*c))/1254,1-row/1254,edge)
     return [x/650,(316-row-fall)/650,(z-450)/650,.5+a/(2*pi),(row-54)/600]
   })
-  geo.setAttribute('fabricUV',new T.Float32BufferAttribute(fabric,2))
+  geo.setAttribute('fabricUV',new T.Float32BufferAttribute(fabric,3))
   return geo
+}
+
+// Keep the glow behind the opaque hood so it can spill past the silhouette only.
+function hoodGlow(){
+  const pixels=new Uint8Array(64*64*4).fill(255)
+  for(let i=0;i<64*64;i++){
+    const radius=Math.hypot(i%64-31.5,Math.floor(i/64)-31.5)/32
+    pixels[4*i+3]=78*(1-T.MathUtils.smoothstep(radius,.21,1))**2
+  }
+  const map=new T.DataTexture(pixels,64,64)
+  map.magFilter=map.minFilter=T.LinearFilter
+  map.needsUpdate=true
+  const glow=new T.Sprite(new T.SpriteMaterial({
+    map,color:0xbcff09,depthWrite:false,blending:T.AdditiveBlending
+  }))
+  glow.scale.set(1.26,1.42,1)
+  return glow
 }
 
 const vertexShader=`
   uniform float lift;
-  attribute vec2 fabricUV;
+  attribute vec3 fabricUV;
   varying vec2 clothUV;
+  varying float edge;
   varying vec2 st;
   varying vec3 local,n,view;
   void main(){
     st=uv;
-    clothUV=fabricUV;
+    clothUV=fabricUV.xy;
+    edge=fabricUV.z;
     local=position;
     n=normalMatrix*normal;
     vec3 posed=position;
-    posed.y+=lift*smoothstep(.2,.87,local.y);
+    posed.yz+=vec2(1.,.5)*lift*smoothstep(.2,.87,local.y);
     vec4 p=modelViewMatrix*vec4(posed,1.);
     view=-p.xyz;
     gl_Position=projectionMatrix*p;
   }`
 const clothShader=`
-  uniform sampler2D shirt,side;
+  uniform sampler2D shirt,side,mark;
   varying vec2 clothUV;
+  varying float edge;
   uniform float time;
   uniform bool sleeve,hands,hood;
+  uniform float glove;
   uniform vec3 pigment;
   varying vec2 st;
   varying vec3 local,n,view;
+  float piping(float distanceToSeam,float width){
+    float d=abs(distanceToSeam);
+    float aa=max(.0004,.6*fwidth(distanceToSeam));
+    return 1.-smoothstep(width-aa,width+aa,d)+.54*exp(-d*58.)+.17*exp(-d*18.);
+  }
   // Follow the fabric around the arm, including the elbow, as the camera turns.
   float binary(vec2 uv){
     float lane=uv.x*(sleeve?4.:16.);
@@ -101,7 +130,8 @@ const clothShader=`
     vec3 N=normalize(n),V=normalize(view);
     float rim=1.-min(1.,abs(dot(N,V)));
     float key=.5+.5*dot(N,normalize(vec3(-.72,.8,.52)));
-    vec3 lime=vec3(.82,.98,.04);
+    vec3 lime=vec3(.76,1.,.035);
+    float pulse=.92+.08*sin(time*1.9);
     vec2 grid=st*(hood?vec2(124.,70.):sleeve?vec2(53.,86.):vec2(162.,98.));
     vec2 grain=fract(sin(dot(floor(grid),vec2(19.13,31.17))+vec2(0.,2.3))*5174.);
     float d=length(fract(grid)-.5+(grain-.5)*(hood?.11:.58));
@@ -118,7 +148,11 @@ const clothShader=`
       float lane=.59+.36*sin(floor(grid.x)*71.25);
       vec3 back=vec3(.019+.071*key*key)+lime*dots*lane*(.28+.74*key)*fade;
       shade=mix(weave,back,smoothstep(.32,.40,around));
-      shade+=lime*smoothstep(.22,.31,around)*(.96*binary(st)+(.12+.38*rim+.95*dots)*rim*rim*(.2+.8*fade));
+      float lanes=smoothstep(.22,.31,around);
+      float rain=exp(-10.*abs(st.y-fract(time*.14+floor(grid.x)*.717)));
+      shade+=lime*lanes*(1.65*binary(st)+(.33+.65*rim+1.2*dots)*rim*rim*(.2+.8*fade)+dots*(.12+.72*rain)*fade);
+      shade*=smoothstep(-.03,.008,edge);
+      shade+=vec3(.77,1.,.12)*pulse*piping(edge-.013,.0045);
     }else if(pigment.r<0.){
       // Keep the shirt artwork fixed to the cloth across the turn.
       vec3 knit;
@@ -138,21 +172,37 @@ const clothShader=`
       float ink=max(0.,knit.g-knit.b);
       float dye=sleeve?1.:.91-.41*yoke;
       shade=vec3(nap)+knit.bbb*(.43+.45*key)+lime*ink*dye*(.55+.52*light);
-      shade+=lime*(.57*binary(st)+.11*rim*rim+.15*dots*yoke);
+      shade+=lime*(.96*binary(st)+.29*rim*rim+.36*dots*yoke);
       shade*=1.-.57*yoke*(1.-smoothstep(.19,.47,abs(local.x)));
       if(sleeve){
+        vec3 spill=texture2D(side,clothUV,2.8).rgb;
+        shade+=lime*pulse*(.81*smoothstep(.42,.84,ink)+.75*max(0.,spill.g-spill.b-.045));
         shade*=.57+.43*smoothstep(.0,.018,st.y);
         shade+=vec3(.047)*exp(-pow(abs(st.y-.022)*190.,2.));
         if(st.y>1.){
           float rib=.5+.5*cos(st.x*6.283185*40.);
           shade=vec3(.023+.07*light*(.39+.61*rib))+.46*knit;
         }
+        shade+=lime*pulse*.62*piping((st.y-.976)*1.65,.004);
+      }else{
+        float seam=local.y-.91+.45*abs(local.x);
+        shade+=lime*.68*piping(seam,.004)*smoothstep(.20,.38,abs(local.x));
+        if(local.z<0.){
+          vec2 uv=vec2(-local.x,local.y-.67)/vec2(.227,.14)+.5;
+          if(max(abs(uv.x-.5),abs(uv.y-.5))<.5)
+            shade+=lime*pulse*(1.1*texture2D(mark,uv).a+.39*texture2D(mark,uv,2.).a);
+        }
       }
     }else if(hands){
       // Sample the lit wrist, clear of the folds and the black cuff.
       vec3 skin=texture2D(side,(vec2(758.,133.)+local.xz*115.)/1254.).rgb;
       shade=mix(pigment,skin,.86)*(.28+.62*key*key);
-      shade+=vec3(.083,.05,.028)*pow(key,6.)+lime*.04*rim*rim;
+      shade+=vec3(.083,.05,.028)*pow(key,6.)+lime*(.045+.10*rim)*rim;
+      if(glove>0.&&st.y<glove){
+        float binding=1.-smoothstep(.0,.083,glove-st.y);
+        shade=vec3(.88,.93,1.)*(.017+.082*key*key+.027*dots+.064*rim*rim+.038*binding);
+        if(glove>1.)shade+=lime*pulse*.53*piping(local.z-.064-.25*abs(local.x),.0022);
+      }
     }else{
       shade+=lime*(.045*dots+.09*key*dots+rim*rim*(.032+.42*dots));
     }
@@ -185,7 +235,7 @@ const inner=new T.SplineCurve([[291,647],[340,704],[335,788],[315,863],[313,943]
 const seamSteps=32
 function armhole(s,a){
   const c=cos(a)
-  return [s*(.493+.044*c),.558+.258*c,.114+.053*s+.042*c,.203*sin(a)]
+  return [s*(.493+.044*c),.54+.246*c,.145+.043*s+.059*c,.203*sin(a)]
 }
 
 function torsoPanel(face){
@@ -203,7 +253,7 @@ function torsoPanel(face){
     const bulge=Math.hypot(depth*centre,opening*u)
     const pleat=drape*T.MathUtils.smoothstep(t,0,.18)
     const width=x+u*(.045*waist+(.035+pleat)*T.MathUtils.smoothstep(waist,0,.23))
-    const lean=z-.14*waist-.053*u*waist
+    const lean=z-.15*waist-.043*u*waist
     const around=Math.asin(u)/(2*pi)
     return [width,y+fall,lean+face*(bulge+pleat*centre),face>0?.5+around:-around,t]
   })
@@ -218,11 +268,11 @@ function sleeveSurface(s,wrist){
     const [x,y,z,opening]=armhole(s,a)
     return new T.CatmullRomCurve3([
       [x,y,z+opening],
-      [s*(.576+.122*c),.512+.238*c,.12+.055*s+.03*c+.214*f],
-      [s*(.625+.17*c),.447+.178*c,.116+.059*s+.019*c+.195*f],
-      [s*(.663+.177*c),.346+.102*c,.112+.067*s+.177*f],
-      [s*(.675+.167*c),.237+.038*c,.12+.067*s+.159*f],
-      [s*(.672+.164*c),.135+.018*c+.105*f,.192+.065*s+.12*f+.018*c],
+      [s*(.572+.117*c),.495+.225*c,.16+.042*s+.05*c+.214*f],
+      [s*(.625+.17*c),.434+.177*c,.148+.05*s+.036*c+.196*f],
+      [s*(.663+.172*c),.33+.10*c,.145+.056*s+.176*f],
+      [s*(.68+.161*c),.226+.031*c,.165+.058*s+.158*f],
+      [s*(.683+.155*c),.127+.012*c+.105*f,.215+.05*s+.12*f+.018*c],
       [s*(.618+.155*c),.108+.144*f,.282+.045*s+.034*f+.05*c],
       [s*(.554+.144*c),.108+.145*f,.435+.03*s+.063*c],
       [s*(.489+.133*c),.115+.137*f,.592+.014*s+.058*c],
@@ -282,22 +332,24 @@ function limb(parent,m,path,radii,folds=0,thickness=1){
   return mesh(parent,geo,m)
 }
 
-export function seatedBody(shirt,side){
+export function seatedBody(shirt,side,mark){
   const body=new T.Group()
   body.position.z=2.48
   body.rotation.y=pi
   const clock={value:0},lift={value:0}
-  function material(rgb,part){
+  function material(rgb,part,glove=0){
     return new T.ShaderMaterial({vertexShader,fragmentShader:clothShader,side:T.DoubleSide,
-      uniforms:{shirt:{value:shirt},side:{value:side},pigment:{value:vec(rgb)},
-        sleeve:{value:part==='sleeve'},hands:{value:part==='hands'},hood:{value:part==='hood'},
+      uniforms:{shirt:{value:shirt},side:{value:side},mark:{value:mark},pigment:{value:vec(rgb)},
+        sleeve:{value:part==='sleeve'},hands:{value:part==='hands'},hood:{value:part==='hood'},glove:{value:glove},
         time:clock,lift:rgb[0]<0?lift:{value:0}}})
   }
   const hood=mesh(body,hoodSurface(),material([-1,0,0],'hood'))
+  hood.add(hoodGlow())
   const fabric=material([-1,0,0]),sleeve=material([-1,0,0],'sleeve'),black=material([.022,.024,.019])
   const panel=material([.07,.08,.073])
-  const skin=material([.72,.426,.17],'hands'),sole=material([.34,.39,.42])
-  const metal=new T.MeshBasicMaterial({color:0xa78e35})
+  const tone=[.72,.426,.17],skin=material(tone,'hands'),sole=material([.34,.39,.42])
+  const palm=material(tone,'hands',1.1),knuckles=material(tone,'hands',.37)
+  const bezel=new T.MeshBasicMaterial({color:0xc1ff0a})
   for(const face of [-1,1])mesh(body,torsoPanel(face),fabric)
   ellipsoid(body,black,[0,-.535,.02],.54,.256,.347)
   const fingers=[]
@@ -308,11 +360,11 @@ export function seatedBody(shirt,side){
     hand.position.set(...wrist)
     body.add(hand)
     const x=-s*.077
-    limb(hand,skin,[[0,0,-.021],[-s*.045,.03,.103],[x,.05,.176],[x,.054,.239]],
-      [.081,.089,.109,.115,.104,.054],0,.55)
+    limb(hand,palm,[[0,0,-.021],[-s*.045,.03,.103],[x,.05,.176],[x,.054,.239]],
+      [.081,.089,.111,.115,.107,.056],0,.55)
     if(s>0){
       limb(hand,black,[[.001,0,-.003],[-.024,.017,.061]],[.096,.103])
-      ellipsoid(hand,metal,[-.012,.09,.035],.062,.019,.062)
+      ellipsoid(hand,bezel,[-.012,.09,.035],.062,.019,.062)
       ellipsoid(hand,black,[-.012,.098,.035],.056,.014,.056)
     }
     for(let finger=0;finger<4;finger++){
@@ -324,12 +376,12 @@ export function seatedBody(shirt,side){
       const reach=.222-.014*(finger-1.25)**2
       const tip=[dx*.35,-.034,reach]
       const arch=.027-.006*finger
-      limb(digit,skin,[[0,0,0],[dx*.1,arch,.051],[dx*.23,arch+.007,reach*.56],[dx*.32,.001,reach*.86],tip],
-        [.031,.029,.026,.024,.021,.018])
+      limb(digit,knuckles,[[0,0,0],[dx*.1,arch,.051],[dx*.23,arch+.007,reach*.56],[dx*.32,.001,reach*.86],tip],
+        [.033,.031,.026,.024,.021,.018])
       ellipsoid(digit,skin,tip,.019,.019,.019)
     }
     const thumb=[x-.137*s,.017,.276]
-    cord(hand,skin,[[x-.05*s,.035,.115],[x-.107*s,.03,.194],thumb],.03)
+    limb(hand,knuckles,[[x-.05*s,.035,.115],[x-.107*s,.03,.194],thumb],[.039,.033,.029])
     ellipsoid(hand,skin,thumb,.03,.03,.03)
     const knee=[s*.425,-.573,1.178]
     limb(body,black,[[s*.294,-.597,.04],[s*.358,-.596,.68],knee],[.273,.254,.244,.237],.022)
