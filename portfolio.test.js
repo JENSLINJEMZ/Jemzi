@@ -7,7 +7,7 @@ import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
 test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture())
+  const {body,fingers}=seatedBody(new Texture(),new Texture())
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -22,8 +22,8 @@ test('both hands reach the keys in the right-hand view',()=>{
 
 test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const room=new Group(),art=new Texture({naturalWidth:1254})
-  const outfit=new Texture(),side=new Texture(),turn=new Texture()
-  const draw=figure(room,art,turn,new Texture(),new Vector3(0,1.29,2.27),outfit,side)
+  const outfit=new Texture(),side=new Texture()
+  const draw=figure(room,art,new Texture(),new Vector3(0,1.29,2.27),outfit,side)
   const face=room.children.find(o=>o.isPoints)
   const garment=face.children.find(o=>o.material.uniforms.front?.value===outfit)
   assert.equal(garment.material.transparent,false)
@@ -40,25 +40,21 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   }
   assert.equal(contacts.size,8,'four separate keystrokes on each hand')
   const sleeves=[]
-  let skull,chest
+  let hood,chest
   room.traverse(part=>{
     const uniforms=part.material?.uniforms
     if(uniforms?.sleeve?.value)sleeves.push(part)
-    if(uniforms?.turn?.value===turn)skull=part
-    if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)chest=part
+    if(uniforms?.hood?.value)hood=part
+    else if(uniforms?.pigment?.value.x<0&&!uniforms.sleeve.value)chest=part
   })
-  assert.equal(skull.material.uniforms.side.value,side)
+  assert.equal(hood.material.uniforms.side.value,side)
+  assert.equal(hood.material.uniforms.time,face.material.uniforms.time)
+  assert.equal(hood.material.transparent,false)
+  const {position:shape,fabricUV}=hood.geometry.attributes
+  assert.equal(fabricUV.count,shape.count)
+  const crown=1254*(1-fabricUV.getY(0)),collar=1254*(1-fabricUV.getY(fabricUV.count-1))
+  assert.ok(Math.abs(crown-54)<.01&&Math.abs(collar-654)<.01,'hood maps from crown to collar')
   assert.equal(chest.material.uniforms.side.value,side)
-  const {position:shape,uv:rows}=skull.geometry.attributes
-  const glasses=new Box3()
-  for(let i=0;i<rows.count;i++){
-    if(Math.abs(rows.getX(i)-315)<3)glasses.expandByPoint(new Vector3().fromBufferAttribute(shape,i))
-  }
-  assert.ok(glasses.min.z<(330-450)/650&&glasses.max.z>(600-450)/650,'eye line covers the ear and near lens of side.png')
-  const curls=skull.parent.children.find(part=>part.isPoints)
-  assert.equal(curls.geometry.attributes.position,skull.geometry.attributes.position)
-  const {count}=curls.geometry.drawRange
-  assert.ok(count>0&&skull.geometry.attributes.uv.getX(count-1)<295,'hair particles stop above the eyes')
   assert.equal(sleeves.length,2)
   for(const sleeve of sleeves){
     assert.equal(sleeve.material.uniforms.side.value,side)
@@ -82,8 +78,8 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
     room.traverseVisible(o=>visible.push(o))
     assert.equal(visible.includes(garment),p>0&&p<5)
     assert.equal(visible.includes(sleeves[0]),p>=5)
-    assert.equal(visible.includes(skull),p>=5)
-    assert.equal(skull.parent.rotation.y,0,'head stays directed at the screen')
+    assert.equal(visible.includes(hood),p>=5)
+    assert.equal(hood.rotation.y,0,'hood stays directed at the screen')
     if(!face.visible)continue
     assert.equal(face.material.uniforms.art.value,art)
     const {start,count}=face.geometry.drawRange
@@ -101,11 +97,14 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   const shoulders=new Box3(),head=new Box3(),v=new Vector3()
   room.updateMatrixWorld()
   room.traverseVisible(part=>{
-    if(!part.isMesh)return
+    if(!part.isMesh&&!part.isPoints)return
     const points=part.geometry.attributes.position
     for(let i=0;i<points.count;i++){
       v.fromBufferAttribute(points,i).applyMatrix4(part.matrixWorld)
-      if(v.y>1.1)head.expandByPoint(v)
+      if(v.y>1.1){
+        assert.ok(part===hood,'only the hood is visible above the shoulders')
+        head.expandByPoint(v)
+      }
       if(v.y>.5&&v.y<.8)shoulders.expandByPoint(v)
     }
   })
@@ -183,7 +182,9 @@ test('production tour, navigation and fallback', async t => {
       else await page.click('button[aria-label="Workstation"]')
       await page.waitForFunction(()=>Math.abs(scrollY/(document.body.offsetHeight-innerHeight)-.15)<.0005)
       await page.waitForSelector('button[aria-label="Workstation"][aria-current]',{state:'attached'})
-      assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/side.png'))))
+      const assets=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname))
+      assert.ok(assets.includes('/side.png'))
+      assert.ok(!assets.includes('/turnaround.png'))
       await page.keyboard.press('Home')
       await page.waitForSelector('#home:not([inert]) .primary')
     }

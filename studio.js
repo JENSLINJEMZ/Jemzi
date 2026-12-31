@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art,turn,shirt,front,side) {
+export function studio(screen,city,art,shirt,front,side) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -157,7 +157,7 @@ export function studio(screen,city,art,turn,shirt,front,side) {
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,art,turn,shirt,center,front,side)
+  const avatar=figure(room,art,shirt,center,front,side)
   let w,h,opening,offsetX,offsetY
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
