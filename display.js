@@ -351,7 +351,7 @@ export function desktop() {
     options.forEach((s,i)=>ui(s,652,349+48*i,white,23,i===2))
     box(638,405,356,1,'#59616c')
   }
-  const original='admin@123',demo='SQLi demo'
+  const original='admin@123',demo="SELECT 'JEMZ'"
   let lastFrame
   function paint(progress) {
     const p=Math.min(39,Math.max(25,Math.round(progress*24)/24))
