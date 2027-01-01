@@ -158,6 +158,7 @@ export function codeScreen() {
 
 export function desktop() {
   const {canvas,c,text,box,ui}=panel(2100,900)
+  const mockSession=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')
   const pointer=new Path2D('M0 0L2 40L12 29L20 46L29 42L21 25L36 25Z')
   function tab(label,x,y,w,selected=false){
     if(selected){
@@ -296,7 +297,7 @@ export function desktop() {
     const request=['POST /api/auth/login HTTP/1.1','Host: target.com','User-Agent: Mozilla/5.0 (X11; Linux x86_64)',
       'Content-Type: application/json','Content-Length: 54','Accept: application/json','Origin: https://target.com',
       '{','  "email": "admin@target.com",','  "password": "'+typed+'"','}']
-    const response=['HTTP/1.1 200 OK','Content-Type: application/json','Set-Cookie: session=••••••••••…;',
+    const response=['HTTP/1.1 200 OK','Content-Type: application/json','Set-Cookie: session='+mockSession+';',
       '  HttpOnly; Secure','{','  "status": "success",','  "user": {','    "id": 1,',
       '    "email": "admin@target.com",','    "role": "admin",','    "access": "full"','  } }']
     const size=repeater?25:19
