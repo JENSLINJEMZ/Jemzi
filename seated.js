@@ -4,14 +4,18 @@ const pi=Math.PI
 const {sin,cos,abs,exp}=Math
 const vec=p=>new T.Vector3(...p)
 
-// Row, half width, nape and brow in the cutout's pixel coordinates.
+// Side portrait pixels: row, half width, nape, front silhouette and inside hem.
 const hoodRows=[
-  [34,0,480,480],[43,65,415,551],[64,106,368,607],[91,139,337,654],
-  [128,163,314,707],[163,181,301,747],[191,189,295,770],[217,193,289,778],
-  [243,194,290,767],[271,193,294,754],[317,188,296,737],[356,182,312,715],
-  [400,171,327,690],[431,163,346,667],[457,159,354,646],[487,157,356,617],
-  [532,152,362,630]
+  [45,0,480,480,815],[53,61,369,565,815],[80,116,311,642,815],
+  [119,160,267,709,812],[157,190,229,775,787],[190,205,214,794,679],
+  [217,216,190,784,636],[256,225,180,763,594],[302,228,178,732,563],
+  [335,229,177,729,549],[360,228,175,733,542],[403,224,163,757,538],
+  [426,221,162,765,539],[469,217,191,756,546],[514,207,217,742,558],
+  [560,195,221,721,572],[590,187,223,708,584],[605,179,224,689,590],
+  [615,174,224,646,594],[640,168,224,621,611],[664,161,224,602,633]
 ]
+const hoodScale=740
+
 function surface(cols,rows,shape){
   const geo=new T.PlaneGeometry(1,1,cols,rows)
   const {position,uv}=geo.attributes
@@ -28,71 +32,68 @@ function surface(cols,rows,shape){
 function hoodSurface(){
   const profile=new T.CatmullRomCurve3(hoodRows.map(([,w,b,f])=>vec([w,b,f])))
   const fabric=[]
-  const geo=surface(160,126,(a,t)=>{
+  const geo=surface(160,140,(a,t)=>{
     const k=t*(hoodRows.length-1),j=Math.min(Math.floor(k),hoodRows.length-2)
-    const row=T.MathUtils.lerp(hoodRows[j][0],hoodRows[j+1][0],k-j)
-    const {x:w,y:b,z:f}=profile.getPoint(t)
+    const at=i=>T.MathUtils.lerp(hoodRows[j][i],hoodRows[j+1][i],k-j)
+    const row=at(0),{x:w,y:b,z:f}=profile.getPoint(t)
     const c=cos(a),u=b+(f-b)*(.5+.5*c)
-    const h=(row-336)/147
-    const edge=(Math.hypot((f-u)/(184-24*h),h)-1)*.19
-    const inset=T.MathUtils.smoothstep(-edge,0,.046)
-    const seam=6*exp(-(((edge-.016)/.022)**2))
-    // Tension at the earcups gathers the fabric towards the nape.
-    const gather=T.MathUtils.smoothstep(row-49*c,280,420)
-    const folds=(2+9*gather)*sin(.071*row+7*c+sin(3*a))+.018*w*sin(7*a+.03*row)
-    const drape=(seam+folds)*sin(pi*t)
-    const x=(1.045*w+drape*(1-inset)-8*inset)*sin(a)/650
-    // The mask projects past the lenses and curves back under the chin.
-    const bridge=.038*exp(-((x/.095)**2+((row-337)/49)**2))
-    const jaw=.027*T.MathUtils.smoothstep(row,311,350)-.142*T.MathUtils.smoothstep(row,390,477)
-    const z=T.MathUtils.lerp((u+c*drape-541)/650,.26-1.85*x*x+bridge+jaw,inset)
-    const crest=.083*exp(-((x/.125)**2+((z-.084)/.152)**2))*(1-T.MathUtils.smoothstep(row,105,190))
-    fabric.push(u/1083,1-row/1453,edge)
-    return [x,(264-row)/650+crest,z,.5+a/(2*pi),(row-34)/498]
+    const opening=T.MathUtils.smoothstep(row,181,292)*(1-T.MathUtils.smoothstep(row,532,616))
+    const edge=(at(4)-u-24*opening)/hoodScale
+    const inset=T.MathUtils.smoothstep(-edge,0,.044)
+    const hem=9*exp(-(((edge-.016)/.023)**2))
+    const gather=T.MathUtils.smoothstep(row-48*c,314,515)
+    const fold=(3+11*gather)*sin(.048*row+6*c+sin(3*a))+.019*w*sin(7*a+.024*row)
+    const cloth=(hem+fold)*sin(pi*t)*(1-inset)
+    const x=(w+cloth-23*inset)*sin(a)
+    const z=u+c*cloth-8*inset*(1-c)
+    // Keep the outermost samples inside the cloth, clear of the bright monitor.
+    const px=T.MathUtils.lerp(b+9,f-8,.5+.5*c)+24*opening*exp(-((edge/.154)**2))
+    fabric.push(px/1254,1-row/1254,edge)
+    return [x/hoodScale,(360-row)/hoodScale,(z-413)/hoodScale,.5+a/(2*pi),t]
   })
   geo.setAttribute('fabricUV',new T.Float32BufferAttribute(fabric,3))
   return geo
 }
 
-// The opening of the hood falls diagonally across the shoulders. The two
-// rolled hems nest against the neck, with the loose fabric hanging at the back.
+// Two broad folds slope from the nape into the drawcord eyelets.
 function hoodDrape(){
   const folds=new T.CatmullRomCurve3([
-    [.18,1.02,.154],[.272,1.052,.21],[.321,1.046,.271],[.339,.995,.295],
-    [.33,.964,.311],[.387,.977,.36],[.441,.94,.40],[.454,.894,.426],
-    [.44,.854,.411],[.47,.809,.411],[.457,.702,.368],[.396,.63,.302],[.324,.605,.248]
+    [.17,.965,.155],[.255,.968,.216],[.31,.945,.274],[.334,.905,.31],
+    [.32,.877,.304],[.363,.864,.342],[.392,.83,.368],[.401,.791,.375],
+    [.389,.764,.368],[.413,.724,.385],[.394,.672,.343],[.33,.63,.282],[.29,.61,.24]
   ].map(vec))
   const fabric=[]
   const geo=surface(112,84,(a,t)=>{
     const {x:w,y,z:d}=folds.getPoint(t)
     const c=cos(a),back=.5-.5*c
-    const ripple=.023*sin(4*a+5*t)+.009*sin(9*a-3*t)
-    const depth=d+back*(.041+.052*t)+ripple
-    fabric.push((382+136*c)/1083,1-(308+164*t+46*c)/1453)
-    return [(w+ripple-.072*(1-back))*sin(a),y+.101*back-(1-back)*(.205-.03*t)+ripple-.11*t*back,
-      .117+depth*c-.09*t,.5+a/(2*pi),t]
+    const ripple=.013*sin(4*a+5*t)+.005*sin(9*a-3*t)
+    const depth=d+back*.025+ripple
+    fabric.push((344+182*c)/1254,1-(489+157*t+62*c)/1254)
+    return [(w+ripple-.047*(1-back))*sin(a),y+.109*back-(1-back)*.158+ripple-.027*t,
+      .151+depth*c-.04*t,.5+a/(2*pi),t]
   })
   geo.setAttribute('fabricUV',new T.Float32BufferAttribute(fabric,2))
   return geo
 }
 
 function glasses(hood){
-  const wire=new T.MeshStandardMaterial({color:0x887745,metalness:.65,roughness:.32,emissive:0x322813})
-  const glass=new T.MeshStandardMaterial({color:0x618027,roughness:.23,transparent:true,
-    opacity:.26,side:T.DoubleSide,depthWrite:false})
+  const wire=new T.MeshStandardMaterial({color:0x594729,metalness:.68,roughness:.34,emissive:0x1d1708})
+  const glass=new T.MeshStandardMaterial({color:0x97ae35,roughness:.23,transparent:true,
+    opacity:.17,side:T.DoubleSide,depthWrite:false})
   for(const s of [-1,1]){
-    const rim=[[.031,-.04],[.044,-.01],[.12,0],[.202,-.006],[.221,-.04],
-      [.212,-.095],[.17,-.11],[.082,-.108],[.042,-.097],[.031,-.04]]
-    const frame=cord(hood,wire,rim.map(([x,y])=>[s*x,y,.282-1.91*x*x]),.005)
+    const rim=[[.025,.021],[.055,.046],[.152,.043],[.196,.015],[.195,-.039],
+      [.165,-.062],[.074,-.06],[.04,-.044],[.025,.021]]
+    const lens=x=>.446-1.71*x*x
+    const frame=cord(hood,wire,rim.map(([x,y])=>[s*x,y,lens(x)]),.0038)
     const curve=frame.geometry.parameters.path
     mesh(hood,surface(40,8,(a,t)=>{
       const point=curve.getPointAt(.5+a/(2*pi))
-      const x=T.MathUtils.lerp(s*.125,point.x,t)
-      return [x,T.MathUtils.lerp(-.055,point.y,t),.282-1.91*x*x]
+      const x=T.MathUtils.lerp(s*.116,point.x,t)
+      return [x,T.MathUtils.lerp(-.01,point.y,t),lens(x)]
     }),glass)
-    cord(hood,wire,[[s*.221,-.04,.189],[s*.25,-.04,.145],[s*.267,-.045,.045]],.005)
+    cord(hood,wire,[[s*.195,.014,lens(.195)],[s*.219,.022,.301],[s*.238,.035,.145]],.004)
   }
-  cord(hood,wire,[[-.032,-.033,.281],[0,-.026,.292],[.032,-.033,.281]],.004)
+  cord(hood,wire,[[-.026,.017,.444],[0,.024,.452],[.026,.017,.444]],.004)
 }
 
 function headphones(hood,mark){
@@ -101,17 +102,19 @@ function headphones(hood,mark){
   const trim=new T.MeshBasicMaterial({color:0x7d920b})
   const badge=new T.MeshBasicMaterial({map:mark,transparent:true})
   const arch=surface(24,72,(a,t)=>{
-    const b=(t-.5)*pi,r=.017*cos(a)
-    return [(.319+r)*sin(b),.022+(.35+r)*cos(b),-.16+.03*cos(b)-.045*sin(a)]
+    const b=(t-.5)*pi,r=.02*cos(a)
+    return [(.32+r)*sin(b),.022+(.404+r)*cos(b),-.084+.162*cos(b)-.05*sin(a)]
   })
   mesh(hood,arch,matte)
   for(const s of [-1,1]){
     const cup=new T.Group()
-    cup.position.set(s*.288,-.011,-.16)
+    cup.position.set(s*.302,-.011,-.056)
+    cup.scale.setScalar(1.17)
     cup.rotation.y=s*pi/2
     hood.add(cup)
     mesh(cup,new T.BoxGeometry(.056,.09,.025),metal,[0,.122,.031])
     mesh(cup,new T.BoxGeometry(.078,.049,.04),matte,[0,.165,.021])
+    mesh(cup,new T.TorusGeometry(.111,.014,12,64),matte,[0,0,.015])
     for(const [radius,thick,offset,m] of [[.114,.057,0,matte],[.105,.035,.041,metal],[.098,.018,.065,matte]]){
       mesh(cup,new T.CylinderGeometry(radius,radius,thick,48),m,[0,0,offset]).rotation.x=pi/2
     }
@@ -168,9 +171,8 @@ const clothShader=`
     if(hood||pigment.r<0.){
       // The cutout supplies the folds. Light the black knit as a continuous surface.
       vec2 px=vec2(355.+local.x*138.,658.-local.y*113.);
-      if(hood)px=vec2(358.+(clothUV.x*1083.-288.)*.275,86.+((1.-clothUV.y)*1453.-34.)*.48);
       vec2 sampleUV=px/vec2(1083.,-1453.)+vec2(0.,1.);
-      if(sleeve||drape)sampleUV=clothUV;
+      if(sleeve)sampleUV=clothUV;
       vec3 weave=texture2D(side,sampleUV,-.42).rgb;
       // Tile a clean swatch from the shoulder across the occluded back.
       vec2 fibre=abs(fract(st*vec2(7.,4.))-.5)*2.;
@@ -183,55 +185,39 @@ const clothShader=`
       shade=vec3(.84,.9,1.)*(.18*knit+(min(.2,weave.b)*.72+grain*.38)*light);
       shade*=.7+.62*fuzz;
       shade+=lime*(spill*(.44+.7*fuzz)*(sleeve?.71:1.)+.006*key*key);
-      if(hood||drape||sleeve){
-        // Wrap rows of luminous stitches over the folds, filtering distant rows.
-        vec2 stitchUV=st*(hood?vec2(124.,50.):vec2(71.,55.));
-        stitchUV.y+=hood?2.8*cos(st.x*6.283):.75*sin(11.*st.x);
-        float stitch=1.-smoothstep(.09,.25,length(fract(stitchUV)-.5));
-        stitch=mix(stitch,.095,smoothstep(.48,1.2,length(fwidth(stitchUV))));
-        float seam=hood?.29*key+.85*exp(-abs(edge-.037)*57.)+.44*pow(rim,3.):0.;
-        shade+=lime*stitch*(.15+.72*rim*rim+1.28*spill+seam);
-      }
       if(hood){
-        // Align the eye line and angular mask vents to the wire frames.
-        float h=st.y;
-        float a=abs(st.x-.5);
-        float cheek=smoothstep(.105,.148,-local.y);
-        float angle=atan(local.x,max(.001,local.z));
-        float u=mix(.765*local.x,angle*.216,smoothstep(.18,.26,abs(local.x)));
-        u=mix(u,angle*.136,cheek);
-        vec2 faceUV=vec2(.503+u,.597+(.855+.18*cheek)*local.y);
-        vec3 mask=texture2D(portrait,faceUV,-.45).rgb;
-        mask*=(.46+.26*smoothstep(.0,.038,-edge)+.72*cheek);
-        mask+=lime*max(0.,mask.g-mask.r*.92)*(.6+.16*sin(time*2.)+cheek);
-        float neck=smoothstep(.47,.88,h);
-        float hem=piping(edge-.046,.002);
-        shade=shade*(1.-.55*hem)+lime*.28*piping(edge-.055,.002);
-        // Use the vertical 0011 embroidery beside the crown in jj-hood.png.
-        vec2 digits=vec2((a-.365)*1280.,(h-.32)*615.);
-        float strip=1.-smoothstep(.79,1.,max(abs(digits.x)/10.,abs(digits.y)/52.));
-        vec3 code=texture2D(portrait,(vec2(508.,1107.)+digits*vec2(1.,-1.))/1254.,-.65).rgb;
-        shade+=code*strip*(.93+.21*sin(time*2.4+digits.y*.05));
-        float join=(.5-a)*6.28;
-        shade=shade*(1.-.46*piping(join,.016))+vec3(.043)*piping(join-.031,.008);
-        shade=mix(mask,shade,smoothstep(-.01,.005,edge));
-        shade+=lime*piping(edge-.006,.0038)*(1.-.22*neck);
-        shade+=lime*(.88*pow(rim,5.)+.38*pow(backlight,7.))*smoothstep(.49,.98,key);
-      }else if(!drape){
+        vec2 texel=clothUV*1254.;
+        vec3 profile=texture2D(portrait,clothUV,-.65).rgb;
+        // The physical headband and ear cups cover the sides, not the rear.
+        float band=abs(texel.x-402.-.18*(texel.y-1020.));
+        float cut=max(1.-smoothstep(117.,134.,distance(texel,vec2(398.,886.))),
+          (1.-smoothstep(40.,59.,band))*smoothstep(926.,985.,texel.y));
+        float face=1.-smoothstep(-.022,.006,edge);
+        float sideWeight=smoothstep(.074,.214,abs(local.x))*(1.-cut);
+        float stitch=texture2D(portrait,vec2(259.+fibre.x*76.,951.+fibre.y*85.)/1254.,-.42).g;
+        shade+=lime*stitch*(.44+.94*spill);
+        shade=mix(shade,profile*(.83+.42*key),max(face,sideWeight));
+        shade+=lime*(.42*piping(edge-.005,.0028)+spill*.56+.33*pow(rim,4.)*key)*(1.-face);
+        shade+=lime*max(0.,profile.g-profile.b-.05)*(.33+.075*sin(time*2.))*max(face,sideWeight);
+      }else if(drape){
+        vec3 folds=texture2D(portrait,clothUV,-.4).rgb;
+        shade=shade*.47+min(folds,vec3(.22))*(.39+.6*key);
+      }else{
         if(sleeve){
           float t=st.y;
           // Register the embroidery in sleeve space, independent of elbow folds.
           vec3 p=vec3(abs(local.x),local.yz)-vec3(.762,.613,.01);
           vec2 patchUV=vec2(dot(p,vec3(292.,-56.,658.)),dot(p,vec3(144.,-624.,-166.)));
-          vec2 thread=texture2D(side,(vec2(610.,650.)+patchUV)/vec2(1083.,-1453.)+vec2(0.,1.)).gb;
-          float patchEdge=max(abs(patchUV.x)/42.,abs(patchUV.y)/54.);
-          float badge=max(0.,thread.x-thread.y-.035)*smoothstep(.62,.677,abs(local.x))*(1.-smoothstep(.9,1.,patchEdge));
+          vec3 thread=texture2D(portrait,(vec2(346.,913.)+patchUV*vec2(1.,.84))/vec2(1254.,-1254.)+vec2(0.,1.),-.62).rgb;
+          float patchEdge=max(abs(patchUV.x)/177.,abs(patchUV.y)/238.);
+          float panel=smoothstep(.54,.687,abs(local.x))*(1.-smoothstep(.72,1.,patchEdge));
+          shade=mix(shade,thread*(.75+.52*key),panel*.91);
           float cuff=smoothstep(.984,1.,t);
           float rib=.5+.5*cos(st.x*6.283185*42.);
           shade=mix(shade,vec3(.014+.064*light*(.39+.61*rib))+.31*weave.bbb,cuff);
           float stitch=piping(t-.03,.004);
           shade*=1.-.52*stitch;
-          shade+=lime*badge*1.06;
+          shade+=lime*panel*max(0.,thread.g-thread.b-.04)*.36;
         }else{
           // Reuse the opening shirt, reflecting its last folds below the keyboard.
           float shoulder=1.-smoothstep(.015,.19,st.y);
@@ -331,9 +317,9 @@ function sleeveSurface(s,wrist){
     return new T.CatmullRomCurve3([
       [x,y,z+opening],
       [s*(.572+.107*c),.498+.236*c,.16+.042*s+.05*c+.214*f],
-      [s*(.61+.164*c),.46+.18*c,.137+.048*s+.036*c+.217*f],
-      [s*(.621+.169*c),.385+.118*c,.128+.05*s+.205*f],
-      [s*(.63+.155*c),.26+.055*c,.191+.049*s+.148*f],
+      [s*(.61+.155*c),.46+.18*c,.137+.048*s+.036*c+.217*f],
+      [s*(.621+.166*c),.377+.127*c,.137+.05*s+.199*f],
+      [s*(.63+.16*c),.263+.077*c,.176+.049*s+.146*f],
       [s*(.61+.155*c),.177+.024*c+.105*f,.255+.04*s+.129*f+.034*c],
       [s*(.578+.163*c),.128+.15*f,.343+.035*s+.06*f+.057*c],
       [s*(.536+.158*c),.124+.156*f,.446+.03*s+.069*c],
@@ -362,8 +348,8 @@ function sleeveSurface(s,wrist){
       p=rails[Math.round(u*cols)].getPoint(t)
       const bend=T.MathUtils.smoothstep(t,.37,.63)
       const elbow=exp(-(((t-.48)/.15)**2)),gather=exp(-(((t-.89)/.088)**2))
-      const fold=sin(t*77+3*c+s*f+1.3*sin(t*23+3*f))
-      const wrinkle=.014*elbow*fold+.015*gather*sin(t*97-4*f)
+      const fold=sin(t*63+3*c+s*f+1.3*sin(t*23+3*f))
+      const wrinkle=.021*elbow*fold+.018*gather*sin(t*77-4*f)
       const r=(wrinkle+.009*sin(39*t+4*f+2*c)+.003*sin(88*t+6*f))*Math.sqrt(sin(pi*t))
       p.x+=s*r*c
       p.y+=r*f*bend
@@ -412,7 +398,7 @@ export function seatedBody(side,mark,front,portrait){
   const hood=mesh(body,hoodSurface(),material([-1,0,0],'hood'))
   // Anchor the nod to the centre of the last ring inside the collar.
   const [row,,back,frontEdge]=hoodRows.at(-1)
-  hood.pivot=new T.Vector3(0,(264-row)/650,((back+frontEdge)/2-541)/650)
+  hood.pivot=new T.Vector3(0,(360-row)/hoodScale,((back+frontEdge)/2-413)/hoodScale)
   glasses(hood)
   headphones(hood,mark)
   mesh(body,hoodDrape(),material([-1,0,0],'drape'))
@@ -426,9 +412,9 @@ export function seatedBody(side,mark,front,portrait){
   const fingers=[]
   for(const s of [-1,1]){
     const z=.45+s*.023
-    const string=cord(body,black,[[s*.22,.76,z-.035],[s*.22,.64,z+.012],
-      [s*.229,.47,z+.007],[s*.234,.31,z-.008]],.011)
-    mesh(string,new T.CylinderGeometry(.012,.012,.014,12),bezel,[s*.234,.32,z-.008])
+    const string=cord(body,panel,[[s*.22,.795,z-.064],[s*.22,.64,z+.023],
+      [s*.229,.47,z+.052],[s*.234,.294,z+.069]],.012)
+    mesh(string,new T.CylinderGeometry(.013,.012,.045,16),bezel,[s*.234,.29,z+.069])
     const wrist=[s*.33,.127,.925]
     mesh(body,sleeveSurface(s,wrist),sleeve)
     const hand=new T.Group()

@@ -53,7 +53,7 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.equal(hood.material.uniforms.time,face.material.uniforms.time)
   assert.equal(hood.material.transparent,false)
   assert.equal(drape.material.uniforms.lift,panels[0].material.uniforms.lift)
-  assert.equal(drape.material.uniforms.side.value,side)
+  assert.equal(drape.material.uniforms.portrait.value,maskArt,'the collar continues the hood fabric')
   assert.equal(drape.material.transparent,false)
   const {position:shape,fabricUV}=hood.geometry.attributes
   assert.equal(fabricUV.count,shape.count)
@@ -70,17 +70,23 @@ test('the opening portrait stays intact on forward and reverse scroll',()=>{
   assert.ok(badges[0].parent.position.x*badges[1].parent.position.x<0)
   const binding=new Box3().setFromBufferAttribute(fabricUV)
   assert.ok(binding.min.z<0&&binding.max.z>0,'the illuminated rim surrounds a recessed opening')
-  const crown=1453*(1-fabricUV.getY(0)),collar=1453*(1-fabricUV.getY(fabricUV.count-1))
-  assert.ok(Math.abs(crown-34)<.01&&Math.abs(collar-532)<.01,'hood maps from crown to collar')
+  const crown=1254*(1-fabricUV.getY(0)),collar=1254*(1-fabricUV.getY(fabricUV.count-1))
+  assert.ok(Math.abs(crown-45)<.01&&Math.abs(collar-664)<.01,'hood maps from crown to collar in jj-hood.png')
   const cols=hood.geometry.parameters.widthSegments
   const rim=shape.count-1-cols
   const neck=new Vector3().fromBufferAttribute(shape,rim)
     .lerp(new Vector3().fromBufferAttribute(shape,rim+cols/2),.5)
   let brow=-Infinity,mask=-Infinity
   for(let i=cols/2;i<shape.count;i+=cols+1){
-    const row=1453*(1-fabricUV.getY(i))
-    if(row>175&&row<250)brow=Math.max(brow,shape.getZ(i))
-    if(row>295&&row<340)mask=Math.max(mask,shape.getZ(i))
+    const row=1254*(1-fabricUV.getY(i))
+    if(row>155&&row<225)brow=Math.max(brow,shape.getZ(i))
+    if(row>405&&row<465)mask=Math.max(mask,shape.getZ(i))
+    if(row>330&&row<369){
+      let hem=i
+      while(hem<i+cols/2&&fabricUV.getZ(hem)<0)hem++
+      assert.ok(Math.abs(fabricUV.getX(hem)*1254-540)<12,'hood rim follows the temple in the side reference')
+      assert.ok(shape.getZ(i)-shape.getZ(hem)>.27,'the glasses stay clear of the hood')
+    }
   }
   assert.ok(brow>mask&&brow-mask<.075,'the brow sits just ahead of the mask')
   assert.equal(panels.length,2)
