@@ -91,21 +91,60 @@ export function studio(screen,city,art,front,side,mark,mask) {
   pad.text('// JEMZ',840,330,'#c1ff0a',30)
   const mat=add(station,new T.PlaneGeometry(3.67,1.29),new T.MeshBasicMaterial({map:texture(pad.canvas)}),.26,.005,1.21)
   mat.rotation.x=-Math.PI/2
+  const notebook=new T.Group()
+  station.add(notebook)
+  notebook.position.set(1.6,.006,1.156)
+  notebook.rotation.y=-.17
+  bar(notebook,black,0,.015,0,.7,.03,.94,.014)
+  bar(notebook,new T.MeshStandardMaterial({color:0xc9bfab}),0,.044,0,.672,.042,.91,.008)
+  const notes=panel(540,730)
+  notes.box(0,0,540,730,'#fff4de')
+  for(let i=0;i<15;i++)notes.box(47,101+i*42,470,2,'#c3c4bc')
+  notes.box(82,0,2,730,'#e6bab1')
+  notes.c.fillStyle='#192029'
+  notes.c.font='bold italic 34px "Segoe Print", Arial'
+  notes.c.fillText('Engagement - target.com',68,80,443)
+  notes.box(68,90,443,4,'#22232a')
+  const list=['Recon','Enum','Exploit','Privilege Esc','Report']
+  list.forEach((label,i)=>{
+    const y=181+i*84
+    notes.c.strokeStyle='#273038'
+    notes.c.lineWidth=4
+    notes.c.strokeRect(108,y-32,31,31)
+    notes.c.font='bold italic 36px "Segoe Print", Arial'
+    notes.c.fillStyle='#161e2b'
+    notes.c.fillText(label,163,y,244)
+    if(i<3){
+      notes.c.strokeStyle='#19733b'
+      notes.c.lineWidth=9
+      notes.c.beginPath()
+      notes.c.moveTo(436,y-22)
+      notes.c.lineTo(450,y-6)
+      notes.c.lineTo(483,y-46)
+      notes.c.stroke()
+    }
+  })
+  const page=texture(notes.canvas)
+  page.anisotropy=4
+  add(notebook,new T.PlaneGeometry(.67,.908),new T.MeshBasicMaterial({map:page,color:0xe3dac6}),0,.066,0).rotation.x=-Math.PI/2
+  const rings=new T.InstancedMesh(new T.TorusGeometry(.042,.007,6,18),steel,15)
+  for(let i=0;i<15;i++)rings.setMatrixAt(i,new T.Matrix4().makeTranslation(-.334,.051,i*.059-.413))
+  notebook.add(rings)
   for(const x of [-3.45,4.09])bar(station,steel,x,-1.4,.5,.23,2.4,2.6)
   for(let i=0;i<5;i++){
     const x=i*.21-.6
     cable([[x,.95,-.12],[x*.5,.13,-.2],[x*.95,.025,-.5],[x+.62,.02,-.8],[x+.8,-.35,-1.12],[x+.68,-2,-1.28]])
   }
-  const screenMap=texture(screen.canvas)
-  screenMap.minFilter=T.LinearFilter
-  screenMap.generateMipmaps=false
+  const editor=codeScreen()
+  const screenMap=texture(screen.canvas),editorMap=texture(editor.canvas)
+  screenMap.anisotropy=editorMap.anisotropy=4
   const main=new T.Group(),vertical=new T.Group()
   room.add(main,vertical)
   main.position.y=1.26
   vertical.position.set(-2.68,1.26,.57)
   vertical.rotation.y=.52
   alienware(main,screenMap)
-  alienware(vertical,texture(codeScreen()),true)
+  alienware(vertical,editorMap,true)
   // Match the opening artwork's keyboard, mouse and gap as one desk layout.
   const controls=new T.Group()
   station.add(controls)
@@ -195,6 +234,7 @@ export function studio(screen,city,art,front,side,mark,mask) {
     const dolly=p-1.15*smooth(p,14,18)*(1-smooth(p,19,24))
     const t=p<7?.3*smooth(p,0,7):.3+.7*smooth(dolly,7,25)
     if(screen.paint(p))screenMap.needsUpdate=true
+    if(editor.paint(p>=11.8&&p<=23?time:0))editorMap.needsUpdate=true
     pc.animate(time)
     if(w!==innerWidth||h!==innerHeight){
       w=innerWidth

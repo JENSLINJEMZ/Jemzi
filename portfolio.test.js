@@ -204,13 +204,22 @@ test('production tour, navigation and fallback', async t => {
     page.on('pageerror',error=>errors.push(error.message))
     page.on('download',file=>errors.push('Unexpected download '+file.suggestedFilename()))
     page.on('request',request=>{
-      if(/\.(bin|points)$/i.test(new URL(request.url()).pathname))errors.push(request.url())
+      const url=new URL(request.url())
+      if(/\.(bin|points)$/i.test(url.pathname)||url.hostname==='target.com')errors.push(request.url())
     })
     page.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push(r.url())})
     if(fallback)await page.addInitScript(()=>{
       const get=HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext=function(type,...args){
         return type==='webgl2'?null:get.call(this,type,...args)
+      }
+    })
+    if(!mobile)await page.addInitScript(()=>{
+      const draw=CanvasRenderingContext2D.prototype.fillText
+      window.displayText=new Set()
+      CanvasRenderingContext2D.prototype.fillText=function(value,...args){
+        if(this.canvas.width===720||this.canvas.width===2100)window.displayText.add(String(value))
+        return draw.call(this,value,...args)
       }
     })
     await page.addInitScript(deny=>{
@@ -295,6 +304,15 @@ test('production tour, navigation and fallback', async t => {
     await page.waitForSelector('#home:not([inert]) .primary')
     if(!mobile){
       const scrollToPercent=p=>page.evaluate(n=>scrollTo(0,(document.body.offsetHeight-innerHeight)*n/100),p)
+      await scrollToPercent(18)
+      await page.waitForFunction(()=>displayText.has('Reconnaissance...')&&displayText.has('Inspector'))
+      await page.evaluate(()=>displayText.clear())
+      await page.waitForFunction(()=>displayText.has('Generating report...'))
+      await scrollToPercent(40)
+      await page.waitForFunction(()=>displayText.has('"ACCESS GRANTED"'))
+      await page.evaluate(()=>displayText.clear())
+      await scrollToPercent(25)
+      await page.waitForFunction(()=>displayText.has('HTTP history'))
       await scrollToPercent(46)
       await page.waitForFunction(()=>document.querySelector('#weather').style.opacity==='1')
       await scrollToPercent(49)

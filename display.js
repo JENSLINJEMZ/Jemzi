@@ -4,7 +4,8 @@ export function smooth(p, a, b) {
   const t = ramp(p, a, b)
   return t*t*(3-2*t)
 }
-const lime = '#c2ff29', white = '#e6f1e6', gray = '#93a49b', orange = '#ff8a44'
+const lime='#baff44', white='#f1f5fb', gray='#99aabb', orange='#ff793b'
+const line='#344454', blue='#75d6ff', green='#8bfa50', paper='#090f15', bar='#141d27'
 export function panel(width, height) {
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -14,218 +15,361 @@ export function panel(width, height) {
     c.fillStyle=color
     c.fillRect(x,y,w,h)
   }
-  function text(value,x,y,color=white,size=21) {
+  function text(value,x,y,color='#e6f1e6',size=21) {
     c.fillStyle=color
     c.font='500 '+size+'px "IBM Plex Mono", monospace'
     c.fillText(value,x,y)
   }
-  return {canvas,c,box,text}
-}
-
-export function codeScreen() {
-  const {canvas,box,text}=panel(600,1060)
-  box(0,0,600,1060,'#09110e')
-  text('◆   JEMZ    /    city.js',22,40,lime,23)
-  box(0,62,600,2,'#517040')
-  const code=[
-    'const scene = new Scene()','const light = new PointLight(0xbeff00)',
-    'scene.add(light)','', 'function render(time) {','  requestAnimationFrame(render)',
-    '  camera.position.z = path.at(time)','  scene.rotation.y += delta','  renderer.render(scene, camera)','}',
-    '', 'const city = new Group()', 'for (const block of blocks) {','  const mesh = makeTower(block)',
-    '  city.add(mesh)', '}', 'scene.add(city)', '', 'const path = getCameraPath()', 'render(0)'
-  ]
-  for(let i=0;i<36;i++){
-    text(String(i+1).padStart(2),16,98+26*i,gray,16)
-    text(code[i%code.length],60,98+26*i,[lime,'#93dec2',white,'#ffc271'][i%4],20)
-  }
-  return canvas
-}
-
-export function desktop() {
-  const {canvas,c,text,box}=panel(2100,900)
-  const line='#48505a', muted='#b7bdc6', blue='#87cdfd', mint='#83e2bd'
-  const paper='#191d22', bar='#30343b', active='#ff773a'
-  const pointer=new Path2D('M0 0L2 40L12 29L20 46L29 42L21 25L36 25Z')
   function ui(value,x,y,color=white,size=21,bold=false){
     c.fillStyle=color
     c.font=(bold?'bold ':'')+size+'px "Segoe UI",Arial,sans-serif'
     c.fillText(value,x,y)
   }
-  function tab(label,x,y,w,selected){
+  return {canvas,c,box,text,ui}
+}
+
+export function codeScreen() {
+  const {canvas,c,box,text,ui}=panel(720,1340)
+  const gold='#ffcb49', violet='#ce98eb', sky='#46afff'
+  box(0,0,720,1340,'#070c12')
+  box(0,0,720,59,'#10151c')
+  c.fillStyle='#169fff'
+  c.fill(new Path2D('M17 22L23 17L35 27L49 12L59 16V45L49 49L35 34L23 44L17 39L29 30ZM38 30L49 38V22Z'))
+  ui('engagement-lab',80,38,white,24,true)
+  ui('⑂  main  ⌄',300,38,white,23)
+  ui('•••      −      □      ×',519,38)
+  box(0,58,720,2,line)
+  box(0,60,266,782,'#0d1219')
+  ui('EXPLORER',22,98,white,20,true)
+  ui('•••',214,96,gray)
+  box(0,114,266,38,bar)
+  ui('⌄   ENGAGEMENT-LAB',12,141,white,20,true)
+  const python=new Path2D('M5 10V5Q5 1 12 1T19 5V10Q19 13 15 13H8Q4 13 4 18H2Q-1 13 2 8H13V7H5Z')
+  function py(x,y){
+    c.save()
+    c.translate(x,y)
+    for(const color of [sky,gold]){
+      c.fillStyle=color
+      c.fill(python)
+      box(8,4,2,2,paper)
+      c.translate(23,26)
+      c.rotate(Math.PI)
+    }
+    c.restore()
+  }
+  const files=[
+    'recon/',' subfinder.txt',' httpx_live.txt',' nmap.xml','vulns/',' sqli/',' idor/',' auth/',
+    '  bypass.py','  Xploit.py','  Hacking.py','  Scanning.py','scripts/',' admission.py',
+    ' scan.py',' report.py','reports/',' target.md','docker/','README.md'
+  ]
+  for(const [x,i,n] of [[42,1,3],[42,5,7],[62,8,4],[42,13,3],[42,17,1]])box(x,154+i*34,1,n*34,line)
+  files.forEach((path,i)=>{
+    const name=path.trim(),x=38+(path.length-name.length)*20,y=179+i*34
+    if(name==='bypass.py')box(0,y-26,266,34,'#413463')
+    if(name.endsWith('/')){
+      ui(['sqli/','idor/','docker/'].includes(name)?'›':'⌄',x-24,y,white,22)
+      box(x,y-16,23,16,gold)
+      box(x,y-20,11,6,gold)
+    }else if(name.endsWith('.py'))py(x,y-21)
+    else{
+      box(x+2,y-19,17,21,name.endsWith('.md')?sky:gold)
+      for(const dy of [14,10,6])box(x+5,y-dy,10,2,paper)
+    }
+    ui(name,x+33,y,white,22,name.endsWith('/'))
+  })
+  box(266,60,2,782,line)
+  box(268,60,452,57,bar)
+  box(268,60,213,57,paper)
+  box(268,60,213,4,sky)
+  py(288,75)
+  py(498,75)
+  ui('bypass.py   ×',322,96,white,22)
+  ui('Xploit.py   ×',534,96,gray,22)
+  ui('vulns  ›  auth  ›  bypass.py',285,147,'#bbcad9',21)
+  const source=[
+    'from pathlib import Path','import json','','# Engagement summary',
+    'def report(items):','    summary = {','        "high": 2,','        "medium": 3,','        "low": 2',
+    '    }','','    for item in items:', '        title = item["name"]','        print(title)',
+    '    return summary','','# Render saved results','root = Path("reports")','file = root / "audit.json"',
+    'data = file.read_text()','items = json.loads(data)','','result = report(items)',
+    'print(result)'
+  ]
+  box(268,785,452,28,'#192432')
+  for(const [x,y,h] of [[328,301,273],[378,328,80],[378,490,54]])box(x,y,1,h,line)
+  source.forEach((row,i)=>{
+    const y=185+i*27
+    text(String(i+1).padStart(2),281,y,i===23?white:gray,19)
+    let x=328
+    for(const word of row.split(/(#.*|".*?"|\b\w+\b)/).filter(Boolean)){
+      const color=word.startsWith('#')?'#8ac980':word.startsWith('"')?'#ffbf83':
+        /^(def|import|from|return|for|in)$/.test(word)?violet:
+        /^(Path|print|report|read_text|loads)$/.test(word)?'#ffec92':/^\d+$/.test(word)?green:blue
+      text(word,x,y,color,21)
+      x+=c.measureText(word).width
+    }
+  })
+  box(709,158,10,183,'#34404b')
+  box(0,842,720,2,line)
+  ui('TERMINAL',24,881,white,21,true)
+  ui('OUTPUT       TASKS',180,881,gray,21)
+  ui('＋     ⌄     •••     ×',518,881,white,23)
+  box(24,893,112,3,sky)
+  box(0,1297,720,43,'#11223b')
+  ui('⑂  main      ↻     ⊗ 0   △ 0',18,1326,white,20)
+  ui('Ln 24, Col 14     UTF-8     Python   3.12',356,1326,white,19)
+  const command='python scripts/scan.py -t target.com'
+  const log=['Reconnaissance','Loading endpoints','Reviewing session log','Checking responses','Generating report']
+  let last
+  let start
+  function paint(time){
+    if(!time)start=undefined
+    else start??=time
+    const t=time?(time-start)%6.5:6
+    const count=Math.min(command.length,Math.floor(t*36))
+    const step=Math.min(log.length,Math.floor((t-1)*1.6))
+    const frame=count+step
+    if(frame===last)return false
+    last=frame
+    box(0,899,720,398,'#060c12')
+    text('jemz@arch',22,933,green,25)
+    text('~/engagement-lab',172,933,'#8daeff',25)
+    text('$',22,969,green,25)
+    text(command.slice(0,count),52,969,white,25)
+    if(step<0)box(53+count*15,948,12,25,green)
+    log.forEach((label,i)=>{
+      if(i>step)return
+      const y=1013+i*37
+      text('[+]',22,y,'#ffe395',25)
+      text(label+'...',83,y,white,25)
+      text(i<step?'✓':'…',621,y,i<step?green:gold,27)
+    })
+    if(step===log.length){
+      text('[✓] Done. Report: reports/target.md',22,1206,green,25)
+      text('jemz@arch',22,1254,green,25)
+      text('~/engagement-lab',172,1254,'#8daeff',25)
+      text('$',22,1285,green,25)
+      box(53,1265,12,24,green)
+    }
+    return true
+  }
+  paint()
+  return {canvas,paint}
+}
+
+export function desktop() {
+  const {canvas,c,text,box,ui}=panel(2100,900)
+  const pointer=new Path2D('M0 0L2 40L12 29L20 46L29 42L21 25L36 25Z')
+  function tab(label,x,y,w,selected=false){
     if(selected){
-      box(x,y,w,49,bar)
-      box(x,y+46,w,3,active)
+      box(x,y,w,43,bar)
+      box(x,y+40,w,3,orange)
     }
-    ui(label,x+17,y+32,selected?white:muted,22,selected)
+    ui(label,x+18,y+29,white,23,selected)
   }
-  function button(label,x,y,w,fill=bar){
+  function button(label,x,w,fill='#293443'){
+    c.beginPath()
+    c.roundRect(x,146,w,43,6)
     c.fillStyle=fill
-    c.beginPath()
-    c.roundRect(x,y,w,44,6)
     c.fill()
-    ui(label,x+19,y+30,fill===active?'#151619':white,21,true)
+    c.strokeStyle='#c9e2ff45'
+    c.lineWidth=2
+    c.stroke()
+    c.textAlign='center'
+    ui(label,x+w/2,175,white,22,true)
+    c.textAlign='left'
   }
-  function postman(){
-    box(1500,0,600,900,'#171819')
-    box(1500,0,5,900,'#080b0d')
-    c.beginPath()
-    c.arc(1543,28,18,0,Math.PI*2)
-    c.fillStyle='#ff6a35'
-    c.fill()
-    ui('↗',1533,36,white,22,true)
-    ui('Postman',1574,36,white,23,true)
-    ui('Workspaces  ˅',1733,36,muted)
-    ui('−     □     ×',1960,36,muted)
-    box(1505,57,595,51,'#222426')
-    ui('GET',1531,91,mint,18,true)
-    ui('Dashboard   ×',1582,91)
-    box(1521,57,201,3,active)
-    ui('POST',1742,91,'#ffce7d',18,true)
-    ui('Login',1804,91,muted)
-    ui('＋',1925,91,muted)
-    ui('Collections   /   Admin   /   Dashboard',1532,155,white,23,true)
-    box(1529,184,440,51,'#2b2d31')
-    ui('GET  ˅',1544,217,mint,20,true)
-    text('/api/admin/dashboard',1641,217,white,22)
-    button('Send',1978,187,95,'#146fcf')
-    ui('Params      Headers      Body      Scripts',1532,290,muted,22)
-    box(1531,305,76,3,active)
-    ui('Query Params',1532,351,white,21,true)
-    box(1532,368,538,2,line)
-    ui('Key',1583,401,muted)
-    ui('Value',1801,401,muted)
-    box(1532,416,538,1,line)
-    ui('☑',1540,454,blue,23)
-    text('view',1581,454)
-    text('overview',1801,454)
-    box(1505,499,595,3,line)
-    ui('Body      Headers',1533,544)
-    ui('200 OK',1801,544,mint,20,true)
-    ui('34 ms    216 B',1919,544,muted,19)
-    box(1532,558,51,3,active)
-    ui('JSON   ˅       Preview',1532,608,muted)
-    const rows=['{','  "page": "dashboard",','  "mode": "preview",','  "login": "/login",','  "status": "online"','}']
-    rows.forEach((s,i)=>{
-      text(i+1,1532,657+i*36,gray,19)
-      text(s,1581,657+i*36,i>0&&i<5?mint:white,23)
-    })
-  }
-  function history(selected){
-    tab('Intercept',10,104,145,false)
-    tab('HTTP history',155,104,186,true)
-    tab('WebSockets history',341,104,248,false)
-    tab('Proxy settings',589,104,195,false)
-    box(14,165,1472,44,'#24292f')
-    ui('Filter   ˅      All requests',35,195,muted)
-    ui('Search history…',1257,195,gray)
-    const columns=[23,117,411,586,966,1122,1291]
-    const titles=['#','Host','Method','URL','Status','Length','MIME type']
-    box(0,222,1500,43,bar)
-    titles.forEach((s,i)=>ui(s,columns[i],252,muted,21,true))
-    const paths=['/dashboard','/api/status','/api/admin/login','/api/admin/dashboard','/api/notifications']
-    paths.forEach((path,i)=>{
-      const y=265+42*i
-      const focus=i===(selected?2:0)
-      box(0,y,1500,42,focus?'#37537a':i%2?'#232830':paper)
-      const row=[186+i,'studio.test',i===2?'POST':'GET',path,200,[1930,251,188,216,342][i],i===0?'HTML':'JSON']
-      row.forEach((s,j)=>text(s,columns[j],y+29,j===2?i===2?orange:mint:focus?white:muted,22))
-    })
-    for(const x of columns.slice(1))box(x-16,222,1,253,line)
-  }
-  function editors(repeater,selected,granted,typed){
-    const y=repeater?228:490
-    for(const x of [0,750]){
-      box(x,y,750,349+(repeater?262:0),paper)
-      box(x,y,750,50,'#272c32')
-      ui(x?'Response':'Request',x+22,y+34,white,24,true)
-      ui('⋯',x+689,y+34,muted,28)
-      tab('Pretty',x+8,y+50,110,true)
-      tab('Raw',x+118,y+50,93,false)
-      tab('Hex',x+211,y+50,87,false)
-      if(x)tab('Render',x+298,y+50,124,false)
-      box(x,y+99,750,1,line)
-      box(x+59,y+100,1,741-y,line)
-      box(x,839,750,2,line)
-      ui('⌕   Search',x+24,879,gray)
-      if(!x||!granted)ui('‹      ›',x+645,879,muted)
+  function toolbar(repeater,p){
+    box(0,0,2100,900,paper)
+    box(0,0,2100,52,bar)
+    box(21,8,36,36,'#ff631a')
+    c.fillStyle=white
+    c.fill(new Path2D('M39 12L29 28H40L35 41L50 23H39L48 12Z'))
+    ui('Burp Suite Professional v2025.10.3  –  Engagement Target  (JEMZ)',73,35,white,25,true)
+    ui('Local simulation',1703,34,gray)
+    ui('−       □       ×',1920,35,white,25)
+    const tabs=['Dashboard','Target','Proxy','Intruder','Repeater','Sequencer','Decoder','Comparer','Logger','Organizer','Extensions']
+    tabs.forEach((label,i)=>tab(label,12+i*157,52,157,i===(repeater?4:2)))
+    box(0,95,2100,2,line)
+    if(repeater){
+      tab('1    ×',12,97,105,true)
+      ui('＋',138,126,gray)
+      button('Send',20,135,p>=38&&p<39?'#ff9548':'#da560e')
+      button('Cancel',172,146)
+      ui('‹       ›',366,176,gray,28)
+    }else{
+      if(p>=29)box(640,92,157,3,orange)
+      tab('Intercept',12,97,163)
+      tab('HTTP history',175,97,190,true)
+      tab('WebSockets history',365,97,277)
+      tab('Proxy settings',642,97,208)
+      button('Intercept is on',20,222,'#0665e6')
+      button('Forward',260,205)
+      button('Drop',483,205)
+      button('Action   ⌄',706,205)
+      button('Open browser',929,220)
     }
-    box(747,y,3,900-y,line)
-    const request=[selected?'POST /api/admin/login HTTP/2':'GET /dashboard HTTP/2','Host: studio.test','Accept: application/json']
-    if(repeater)request.push('X-Scene: preview','','')
-    const response=['HTTP/2 200 OK','Content-Type: application/json','X-Scene: preview']
-    for(const [x,rows] of [[0,request],[750,response]]){
-      if(x&&repeater&&!granted)continue
-      rows.forEach((s,i)=>{
-        const top=y+139+i*40
-        text(i+1,x+21,top,gray,20)
-        text(s,x+79,top,i?blue:mint,repeater?27:24)
+    box(0,139,2100,2,line)
+    ui('Target: https://target.com',1518,176,white,23,true)
+    ui('✎     │    HTTP/1.1     ?',1837,176,white,23)
+  }
+  function history(){
+    const columns=[26,158,336,834,977,1130,1312]
+    const rows=[
+      ['#','Method','URL','Status','Length','MIME type','Comment'],
+      [1854,'GET','/',200,'9,428','HTML','–'],
+      [1855,'GET','/assets/app.js',200,'184,221','script','–'],
+      [1856,'POST','/api/auth/login',200,'1,562','JSON','Login request'],
+      [1857,'GET','/api/user/profile',200,'894','JSON','Authenticated'],
+      [1858,'GET','/api/admin/users',403,'721','JSON','Restricted'],
+      [1859,'POST','/api/user/update',200,'1,302','JSON','–']
+    ]
+    rows.forEach((row,i)=>{
+      const y=201+i*31
+      box(10,y,1524,31,i===3?'#bb480e':!i?bar:i%2?paper:'#0e161e')
+      row.forEach((s,j)=>{
+        if(i===0&&j)box(columns[j]-18,y,2,31,line)
+        if(!i)ui(s,columns[j],y+23,white,21,true)
+        else text(s,columns[j],y+23,s===403?'#ff6556':white,21)
       })
+    })
+  }
+  function inspector(p){
+    function section(y,h,label){
+      box(1546,y,544,h,line)
+      box(1548,y+2,540,h-4,paper)
+      ui(label,1565,y+30,white,24,true)
+      ui('×',2047,y+29,gray)
     }
-    if(!repeater)return
-    box(62,545,683,44,'#223036')
-    text('login=',78,576,white,28)
-    text(typed,179,576,lime,28)
-    if(!granted)box(180+typed.length*16.8,550,3,32,lime)
-    if(granted){
-      text(4,771,487,gray,20)
-      text(5,771,527,gray,20)
-      text('{',829,527,white,27)
-      text(6,771,572,gray,20)
-      text('  "status":',829,572,blue,25)
-      c.shadowColor='#b1ff1b66'
-      c.shadowBlur=14
-      text('"ACCESS GRANTED"',1000,572,lime,34)
-      c.shadowBlur=0
-      text(',',1332,572,white,26)
-      text(7,771,617,gray,20)
-      text('  "next": "binary_city"',829,617,mint,25)
-      text(8,771,660,gray,20)
-      text('}',829,660,white,27)
-      ui('200 OK      42 ms      188 bytes',1118,880,mint,20,true)
+    section(200,254,'Inspector')
+    const names=['Request attributes','Request query parameters','Request body parameters','Request cookies','Request headers','Response headers']
+    names.forEach((s,i)=>{
+      const y=240+i*35
+      box(1560,y,516,32,bar)
+      ui(s,1575,y+24)
+      ui('('+[2,0,2,0,5,3][i]+')   ›',2002,y+24)
+    })
+    section(464,170,'Scan & Analysis')
+    const percent=Math.round(78+22*ramp(p,26,39))
+    const ready=percent===100
+    const checks=['Active scan','Passive scan','Report']
+    checks.forEach((s,i)=>{
+      const y=528+i*34
+      ui('✓    '+s,1574,y)
+      ui(['Complete','Enabled',ready?'Ready':'Running…  '+percent+'%'][i],1898,y,i===2&&!ready?'#ffd1aa':green,21,true)
+    })
+    box(1575,609,486,10,line)
+    box(1575,609,Math.round(486*percent/100),10,ready?green:orange)
+    section(644,246,'Findings (7)')
+    const colors=['#f45432','#ffb119','#3382ec']
+    const levels=['High','Medium','Low']
+    levels.forEach((s,i)=>{
+      const x=1572+i*167
+      box(x,693,34,30,colors[i])
+      ui([2,3,2][i],x+10,716,white,21,true)
+      ui(s,x+46,716,white,22,true)
+    })
+    const findings=['Session expiry','Access controls','Cookie settings','Response headers']
+    findings.forEach((s,i)=>{
+      c.beginPath()
+      c.arc(1584,754+36*i,8,0,Math.PI*2)
+      c.fillStyle=colors[Math.floor(i/2)]
+      c.fill()
+      ui(s,1609,762+36*i,white,22)
+    })
+  }
+  function editors(repeater,granted,typed){
+    const y=repeater?200:420
+    for(const x of [10,776]){
+      box(x,y,758,748-y,line)
+      box(x+2,y+2,754,744-y,paper)
+      ui(x===10?'Request':'Response',x+16,y+29,white,24,true)
+      ui('×',x+712,y+26,gray)
+      tab('Pretty',x+2,y+33,112,true)
+      tab('Raw',x+114,y+33,92)
+      tab('Hex',x+206,y+33,90)
+      if(x>10)tab('Render',x+296,y+33,121)
+      ui('↵     ···     ⛶',x+605,y+62,gray)
+      box(x+2,y+76,754,2,line)
+      box(x+53,y+78,2,(repeater?615:668)-y,line)
+      if(repeater)box(x+2,693,754,53,bar)
     }
+    const request=['POST /api/auth/login HTTP/1.1','Host: target.com','User-Agent: Mozilla/5.0 (X11; Linux x86_64)',
+      'Content-Type: application/json','Accept: application/json','Origin: https://target.com','',
+      '{','  "user": "jemz",','  "workspace": "engagement-lab"','}']
+    const response=['HTTP/1.1 200 OK','Content-Type: application/json','Cache-Control: no-store','X-Scene: preview','',
+      '{','  "status": "success",','  "user": {','    "name": "Jemz",','    "workspace": "engagement-lab"','  } }']
+    const size=repeater?25:20
+    const step=repeater?37:22
+    for(const [x,lines] of [[10,request],[776,response]]){
+      if(repeater&&x===776&&!granted)continue
+      lines.forEach((s,i)=>{
+        const top=y+98+i*step+(repeater?14:0)
+        text(String(i+1).padStart(2),x+10,top,gray,size-2)
+        const colon=s.indexOf(': ')
+        if(i===0)text(s,x+68,top,blue,size)
+        else if(colon<0)text(s,x+68,top,white,size)
+        else{
+          text(s.slice(0,colon+1),x+68,top,i<6?blue:white,size)
+          const left=x+68+(colon+2)*size*.6
+          if(repeater&&x===10&&i===8){
+            text('"'+typed+'",',left,top,'#ffe16c',size)
+            if(!granted)box(left+(typed.length+1)*15,top-22,3,28,lime)
+          }else if(repeater&&x===776&&i===6){
+            c.shadowColor='#b1ff1b77'
+            c.shadowBlur=14
+            text('"ACCESS GRANTED"',left,top,lime,34)
+            c.shadowBlur=0
+            text(',',left+327,top,white,size)
+          }else text(s.slice(colon+2),left,top,i<6?white:x===10?'#ffe16c':green,size)
+        }
+      })
+      if(repeater)ui(x===10?'Search request':'200 OK      42 ms      1,562 bytes',x+22,726,x===10?gray:green,21)
+    }
+  }
+  function events(p){
+    box(10,754,1524,136,line)
+    box(12,756,1520,132,paper)
+    box(12,756,1520,34,bar)
+    ui('Event log',26,781,white,21,true)
+    box(15,787,134,3,orange)
+    ui('Search        Collaborator',187,781,gray)
+    const entries=['Loaded 1,859 history items','POST /api/auth/login  ·  200 OK',
+      'Response received in 42 ms','Workspace ready']
+    if(p>=29)entries.push('Sent item #1856 to Repeater')
+    if(p>=38)entries.push('Request sent')
+    if(p>=39)entries.push('Response received  ·  200 OK')
+    entries.slice(-4).forEach((s,i)=>{
+      const y=812+i*23
+      text('[10:42:'+String(17+entries.length+i)+']',25,y,gray,19)
+      text('[i]',174,y,blue,19)
+      text(s,229,y,i===3?green:white,19)
+    })
   }
   function menu(hovered){
     c.shadowColor='#000b'
     c.shadowBlur=30
-    box(626,392,388,212,'#383d46')
+    box(622,311,388,212,'#293440')
     c.shadowBlur=0
-    if(hovered)box(631,491,378,51,'#446893')
+    if(hovered)box(627,410,378,51,'#375b86')
     const options=['Copy URL','Add comment','Send to Repeater','Highlight                         ›']
-    options.forEach((s,i)=>{
-      ui(s,656,430+48*i,white,23,i===2)
-    })
-    box(642,486,356,1,'#59616c')
+    options.forEach((s,i)=>ui(s,652,349+48*i,white,23,i===2))
+    box(638,405,356,1,'#59616c')
   }
   let lastFrame
   function paint(progress) {
     const p=Math.min(39,Math.max(25,Math.round(progress*24)/24))
     if(lastFrame===p)return false
     lastFrame=p
-    const selected=p>=26, repeater=p>=31, granted=p>=39
+    const repeater=p>=31,granted=p>=39
     const typed='jemz.preview'.slice(0,Math.floor(12*ramp(p,32,37.3)))
-    box(0,0,1500,900,'#20242a')
-    box(0,0,1500,54,bar)
-    box(17,12,30,30,active)
-    ui('ϟ',26,37,white,27,true)
-    ui('Burp Suite Professional',62,36,white,23,true)
-    ui('Project     Proxy     Repeater     Window     Help',375,36,muted,20)
-    ui('Local simulation',1200,36,muted,20)
-    ui('−    □    ×',1380,36,muted)
-    const tabs=['Dashboard','Target','Proxy','Intruder','Repeater','Sequencer','Decoder','Comparer','Logger','Extensions']
-    tabs.forEach((s,i)=>tab(s,10+i*148,54,148,i===(repeater?4:2)))
-    if(p>=29&&!repeater)box(603,99,148,4,active)
-    if(repeater){
-      tab('1    ×',11,104,105,true)
-      ui('＋',137,138,muted)
-      button('Send',20,169,116,p>=38&&!granted?'#ffad7a':active)
-      button('Cancel',153,169,121)
-      ui('‹       ›',314,199,muted,25)
-      ui('Target    studio.test',1185,199,muted,22)
-    }else history(selected)
-    editors(repeater,selected,granted,typed)
+    toolbar(repeater,p)
+    if(!repeater)history()
+    editors(repeater,granted,typed)
+    inspector(p)
+    events(p)
     if(p>=26.6&&p<29)menu(p>=27.9)
-    const x=486+138*smooth(p,25,26)+218*smooth(p,26.7,28.1)-179*smooth(p,29,30.8)-484*smooth(p,31,32)+typed.length*16.8-300*smooth(p,37.3,38)
-    const y=305+65*smooth(p,25,26)+137*smooth(p,26.7,28.1)-425*smooth(p,29,30.8)+503*smooth(p,31,32)-390*smooth(p,37.3,38)
+    const x=530+92*smooth(p,25,26)+192*smooth(p,26.7,28.1)-96*smooth(p,29,30.8)-475*smooth(p,31,32)+typed.length*15-345*smooth(p,37.3,38)
+    const y=284+26*smooth(p,25,26)+125*smooth(p,26.7,28.1)-362*smooth(p,29,30.8)+541*smooth(p,31,32)-449*smooth(p,37.3,38)
     c.save()
     c.translate(x,y)
     c.fillStyle=white
@@ -236,7 +380,6 @@ export function desktop() {
     c.restore()
     return true
   }
-  postman()
   paint(0)
   return {canvas,paint}
 }
