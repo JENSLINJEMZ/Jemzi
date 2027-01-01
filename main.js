@@ -8,6 +8,7 @@ const points=[0,15,52,stops[0],100]
 const details=Array.from(document.querySelectorAll('#about p,#about .primary'))
 const nav=Array.from(document.querySelectorAll('nav a'))
 const cover=$('#cover'), shade=$('#shade'), world=$('#world')
+const mobile=matchMedia(cover.querySelector('source').media).matches
 const tour=$('.tour'), scrollButton=$('.scroll')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const weather=$('#weather'), ctx=weather.getContext('2d')
@@ -51,11 +52,11 @@ function fallback(){
   draw=p=>screen.paint(p)
   dirty=true
 }
-const context=document.createElement('canvas').getContext('webgl2',{antialias:true})
+const context=document.createElement('canvas').getContext('webgl2',{antialias:!mobile||devicePixelRatio<1.5})
 if(context){
   context.canvas.addEventListener('webglcontextlost',fallback)
   import('./world.js').then(async ({createWorld})=>{
-    draw=await createWorld(world,screen,context,projects,cover.querySelector('img'))
+    draw=await createWorld(world,screen,context,projects,cover.querySelector('img'),mobile)
     document.body.classList.add('immersive')
     dirty=true
   }).catch(error=>{console.warn('Using canvas mode',error);fallback()})
@@ -101,8 +102,12 @@ for(const type of ['wheel','touchstart','keydown','pointerdown']){
 addEventListener('pointermove',e=>{
   if(e.isPrimary){
     hovering=true
-    mx=e.clientX/innerWidth-.5
-    my=e.clientY/innerHeight-.5
+    pointer.x=e.clientX/innerWidth-.5
+    pointer.y=e.clientY/innerHeight-.5
+    if(e.pointerType!=='touch'){
+      mx=pointer.x
+      my=pointer.y
+    }
   }
 })
 document.addEventListener('pointerleave',()=>hovering=false)
@@ -153,6 +158,8 @@ function atmosphere(t,intro,portal){
 }
 function frame(now){
   requestAnimationFrame(frame)
+  // Keep idle animations at 30 fps on phones. Swipes and tours use every frame.
+  if(mobile&&!dirty&&!playing&&!jump&&!hovering&&now-prev<32&&Math.abs(progress()-p)<.012)return
   const dt=Math.min((now-prev)*.001,.16)
   prev=now
   const still=reduced.matches&&!playing
@@ -175,7 +182,12 @@ function frame(now){
       p=progress()
     }else{
       const orbit=smooth(p,12,14)*(1-smooth(p,18.5,21))
-      p+=diff*(1-Math.exp(-dt*(10-5.5*orbit)))
+      if(mobile){
+        // Limit a flick through the desk orbit, but catch up on long swipes.
+        const step=Math.min(dt,.05)
+        const speed=12-5*orbit+Math.abs(diff)*2.5
+        p+=Math.sign(diff)*Math.min(speed*step,Math.abs(diff)*(1-Math.exp(-step*9)))
+      }else p+=diff*(1-Math.exp(-dt*(10-5.5*orbit)))
     }
   }
   dirty=false
@@ -183,8 +195,6 @@ function frame(now){
   x=still?0:x+(mx-x)*(1-Math.exp(-dt*6))
   y=still?0:y+(my-y)*(1-Math.exp(-dt*6))
   pointer.active+=((hovering&&!still?1:0)-pointer.active)*(1-Math.exp(-dt*9))
-  pointer.x=mx
-  pointer.y=my
   projects.update(p,dt,still)
   const i=p<4?0:p<48?1:p<56?2:p<91?3:4
   if(i!==current)chapter(i)

@@ -212,7 +212,7 @@ export function binaryCity(sky,projects){
     }
     const mobile=camera.aspect<1.15
     // Center the camera before passing each facade, including the last one.
-    const side=(-Math.cos(Math.PI*index))**3*(1-smooth(p,86,89))
+    const side=(-Math.cos(Math.PI*index))**(mobile?1:3)*(1-smooth(p,86,89))
     const width=mobile?9.8:Math.max(18.6,10.8*camera.aspect)
     const cx=blend(1.6*Math.sin(p*.27),side*(mobile?6.1:2.36),viewing)+x*.31
     const cy=blend(12-entry*7.5,height+.14,approach)+exit*13+y*.22
@@ -223,7 +223,8 @@ export function binaryCity(sky,projects){
     camera.fov=blend(65+17*(1-entry),2*Math.atan(width/(24*camera.aspect))*180/Math.PI,viewing)
     camera.updateProjectionMatrix()
     camera.lookAt(camera.position.x+(1-viewing)*x,camera.position.y-(1-viewing)*2,camera.position.z-15)
-    camera.rotateZ(.042*Math.sin(p*.7)*(1-viewing)+.027*Math.sin(index*Math.PI))
+    const bank=.042*Math.sin(p*.7)*(1-viewing)+.027*Math.sin(index*Math.PI)
+    camera.rotateZ(bank*(mobile?.4:1))
     lanes.offset.x=time*.42
     renderer.render(city,camera)
     // Mount the links in reading order before hiding off-camera signs.

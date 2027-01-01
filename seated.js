@@ -29,10 +29,10 @@ function surface(cols,rows,shape){
   return geo
 }
 
-function hoodSurface(){
+function hoodSurface(detail){
   const profile=new T.CatmullRomCurve3(hoodRows.map(([,w,b,f])=>vec([w,b,f])))
   const fabric=[]
-  const geo=surface(160,140,(a,t)=>{
+  const geo=surface(160*detail,140*detail,(a,t)=>{
     const k=t*(hoodRows.length-1),j=Math.min(Math.floor(k),hoodRows.length-2)
     const at=i=>T.MathUtils.lerp(hoodRows[j][i],hoodRows[j+1][i],k-j)
     const row=at(0),{x:w,y:b,z:f}=profile.getPoint(t)
@@ -56,14 +56,14 @@ function hoodSurface(){
 }
 
 // Two broad folds slope from the nape into the drawcord eyelets.
-function hoodDrape(){
+function hoodDrape(detail){
   const folds=new T.CatmullRomCurve3([
     [.17,.965,.155],[.255,.968,.216],[.31,.945,.274],[.334,.905,.31],
     [.32,.877,.304],[.363,.864,.342],[.392,.83,.368],[.401,.791,.375],
     [.389,.764,.368],[.413,.724,.385],[.394,.672,.343],[.33,.63,.282],[.29,.61,.24]
   ].map(vec))
   const fabric=[]
-  const geo=surface(112,84,(a,t)=>{
+  const geo=surface(112*detail,84*detail,(a,t)=>{
     const {x:w,y,z:d}=folds.getPoint(t)
     const c=cos(a),back=.5-.5*c
     const ripple=.013*sin(4*a+5*t)+.005*sin(9*a-3*t)
@@ -261,11 +261,6 @@ function mesh(parent,geometry,material,at=[0,0,0]){
   parent.add(part)
   return part
 }
-function ellipsoid(parent,m,at,x,y,z){
-  const item=mesh(parent,new T.SphereGeometry(1,32,24),m,at)
-  item.scale.set(x,y,z)
-  return item
-}
 function cord(parent,m,path,r){
   const spline=new T.CatmullRomCurve3(path.map(vec))
   return mesh(parent,new T.TubeGeometry(spline,Math.max(18,path.length*4),r,8),m)
@@ -277,15 +272,13 @@ const outer=new T.SplineCurve([[371,538],[374,612],[417,713],[466,786],[504,839]
 const inner=new T.SplineCurve([[552,506],[620,516],[671,551],[698,601],[706,649],
   [718,690],[744,704],[775,705],[808,708],[842,694],[876,678]].map(p=>new T.Vector2(...p)))
 
-// Each panel uses half a sleeve ring between the shoulder and armpit.
-const seamSteps=32
 function armhole(s,a){
   const c=cos(a)
   return [s*(.493+.044*c),.54+.246*c,.145+.043*s+.059*c,.203*sin(a)]
 }
 
-function torsoPanel(face){
-  return surface(80,3*seamSteps,(a,t)=>{
+function torsoPanel(face,detail){
+  return surface(80*detail,96*detail,(a,t)=>{
     const u=face*a/pi,h=pi*Math.min(1,3*t),waist=Math.max(0,1.5*t-.5)
     const [x,y,z,opening]=armhole(u,h)
     const centre=Math.sqrt(Math.max(0,1-u*u))
@@ -307,8 +300,9 @@ function torsoPanel(face){
   })
 }
 
-function sleeveSurface(s,wrist){
-  const cols=2*seamSteps,rows=144,bandRows=10
+function sleeveSurface(s,wrist,detail){
+  // Each panel uses half a sleeve ring between the shoulder and armpit.
+  const cols=64*detail,rows=144*detail,bandRows=10
   const cuff=[s*.376,.125,.812]
   // Loft along the cloth so the outside travels farther than the inside of a bent elbow.
   const rails=Array.from({length:cols+1},(_,i)=>{
@@ -364,11 +358,12 @@ function sleeveSurface(s,wrist){
   return geo
 }
 
-function limb(parent,m,path,radii,folds=0,thickness=1){
+function limbSurface(detail,path,radii,folds=0,thickness=1){
   const spline=new T.CatmullRomCurve3(path.map(vec))
-  const frames=spline.computeFrenetFrames(64,false)
-  const geo=surface(32,64,(a,t)=>{
-    const k=Math.round(t*64)
+  const rows=64*detail
+  const frames=spline.computeFrenetFrames(rows,false)
+  return surface(32*detail,rows,(a,t)=>{
+    const k=Math.round(t*rows)
     const i=Math.min(radii.length-2,Math.floor(t*(radii.length-1)))
     const r=T.MathUtils.lerp(radii[i],radii[i+1],t*(radii.length-1)-i)
       *(1+folds*(sin(32*t+6*sin(a+4*t))+sin(22*t-a*2)*.55))
@@ -378,10 +373,19 @@ function limb(parent,m,path,radii,folds=0,thickness=1){
     p.y=axis+(p.y-axis)*thickness
     return [p.x,p.y,p.z]
   })
-  return mesh(parent,geo,m)
 }
 
-export function seatedBody(side,mark,front,portrait){
+export function seatedBody(side,mark,front,portrait,mobile){
+  const detail=mobile?.5:1
+  const sphere=new T.SphereGeometry(1,32*detail,24*detail)
+  function ellipsoid(parent,m,at,x,y,z){
+    const item=mesh(parent,sphere,m,at)
+    item.scale.set(x,y,z)
+    return item
+  }
+  function limb(parent,m,...args){
+    return mesh(parent,limbSurface(detail,...args),m)
+  }
   const body=new T.Group()
   body.position.z=2.48
   body.rotation.y=pi
@@ -395,19 +399,19 @@ export function seatedBody(side,mark,front,portrait){
         sleeve:{value:part==='sleeve'},hands:{value:part==='hands'},hood:{value:part==='hood'},glove:{value:glove},
         time:clock,lift:rgb[0]<0?lift:{value:0}}})
   }
-  const hood=mesh(body,hoodSurface(),material([-1,0,0],'hood'))
+  const hood=mesh(body,hoodSurface(detail),material([-1,0,0],'hood'))
   // Anchor the nod to the centre of the last ring inside the collar.
   const [row,,back,frontEdge]=hoodRows.at(-1)
   hood.pivot=new T.Vector3(0,(360-row)/hoodScale,((back+frontEdge)/2-413)/hoodScale)
   glasses(hood)
   headphones(hood,mark)
-  mesh(body,hoodDrape(),material([-1,0,0],'drape'))
+  mesh(body,hoodDrape(detail),material([-1,0,0],'drape'))
   const fabric=material([-1,0,0],'shirt'),sleeve=material([-1,0,0],'sleeve'),black=material([.022,.024,.019])
   const panel=material([.07,.08,.073])
   const tone=[.72,.426,.17],skin=material(tone,'hands'),sole=material([.34,.39,.42])
   const palm=material(tone,'hands',1.1),knuckles=material(tone,'hands',.44)
   const bezel=new T.MeshBasicMaterial({color:0xc1ff0a})
-  for(const face of [-1,1])mesh(body,torsoPanel(face),fabric)
+  for(const face of [-1,1])mesh(body,torsoPanel(face,detail),fabric)
   ellipsoid(body,black,[0,-.535,.02],.54,.256,.347)
   const fingers=[]
   for(const s of [-1,1]){
@@ -416,7 +420,7 @@ export function seatedBody(side,mark,front,portrait){
       [s*.229,.47,z+.052],[s*.234,.294,z+.069]],.012)
     mesh(string,new T.CylinderGeometry(.013,.012,.045,16),bezel,[s*.234,.29,z+.069])
     const wrist=[s*.33,.127,.925]
-    mesh(body,sleeveSurface(s,wrist),sleeve)
+    mesh(body,sleeveSurface(s,wrist,detail),sleeve)
     const hand=new T.Group()
     hand.position.set(...wrist)
     body.add(hand)

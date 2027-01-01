@@ -93,8 +93,8 @@ function typingPose(front,uniforms){
   }))
 }
 
-export function figure(room,art,center,frontArt,sideArt,mark,mask){
-  const {body,hood,clock,lift,fingers}=seatedBody(sideArt,mark,frontArt,mask)
+export function figure(room,art,center,frontArt,sideArt,mark,mask,mobile){
+  const {body,hood,clock,lift,fingers}=seatedBody(sideArt,mark,frontArt,mask,mobile)
   const trail=Array.from({length:7},()=>new T.Vector2())
   const uniforms={
     trail:{value:trail},time:clock,turn:{value:new T.Vector2()},reveal:{value:0},
@@ -128,6 +128,14 @@ export function figure(room,art,center,frontArt,sideArt,mark,mask){
         float seed=fract(sin(dot(q,vec2(33.,16.)))*5286.);
         vec4 mv=modelViewMatrix*vec4(v,1.);
         vec4 clip=projectionMatrix*mv;
+        float spacing=.5*resolution*projectionMatrix[1][1]*width/(distanceToEye*float(samples));
+        gl_PointSize=2.*max(1.,spacing);
+        tint*=min(spacing*spacing,1.);
+        if(influence<.001){
+          tint*=1.18;
+          gl_Position=clip;
+          return;
+        }
         vec2 aspect=vec2(ratio,1.);
         vec2 screen=clip.xy/clip.w*aspect;
         vec2 flow=vec2(0.);
@@ -143,9 +151,7 @@ export function figure(room,art,center,frontArt,sideArt,mark,mask){
         float wave=length(flow)*4.;
         flow+=.24*vec2(-flow.y,flow.x)*sin(15.*screen.y+5.*screen.x+v.z+time);
         vec2 jitter=vec2(sin(seed*734.+time),cos(seed*665.+time));
-        float spacing=.5*resolution*projectionMatrix[1][1]*width/(distanceToEye*float(samples));
-        gl_PointSize=2.*max(1.,spacing);
-        tint*=min(spacing*spacing,1.)*(1.18+wave*.4);
+        tint*=1.18+wave*.4;
         clip.xy+=clip.w*(flow+jitter*wave*.009)/aspect;
         gl_Position=clip;
       }`,

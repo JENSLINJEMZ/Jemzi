@@ -16,7 +16,12 @@
 </svg>
 <div id="stage" aria-hidden="true">
   <div id="world"></div>
-  <div id="cover"><img src="/binary-rain.png" fetchpriority="high" alt=""></div>
+  <div id="cover">
+    <picture>
+      <source media="(max-width:700px), (max-width:1024px) and (pointer:coarse)" srcset="/mobile/binary-rain.webp">
+      <img src="/binary-rain.png" fetchpriority="high" alt="">
+    </picture>
+  </div>
   <div id="shade"></div>
   <canvas id="weather"></canvas>
 </div>

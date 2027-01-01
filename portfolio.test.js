@@ -6,8 +6,8 @@ import {Box3,Group,Texture,Vector3} from 'three'
 import {figure,keyboardScale} from './figure.js'
 import {seatedBody} from './seated.js'
 
-test('both hands reach the keys in the right-hand view',()=>{
-  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture(),new Texture())
+for(const mobile of [false,true])test(`both hands reach the keys on ${mobile?'mobile':'desktop'}`,()=>{
+  const {body,fingers}=seatedBody(new Texture(),new Texture(),new Texture(),new Texture(),mobile)
   assert.equal(fingers.length,8)
   for(const digit of fingers)digit.rotation.x=.075
   body.updateMatrixWorld()
@@ -198,7 +198,7 @@ test('production tour, navigation and fallback', async t => {
   const errors=[]
   for(const mode of ["desktop","phone","fallback"]){
     const mobile=mode!=="desktop",fallback=mode==="fallback"
-    const page=await browser.newPage(mobile?{viewport:{width:390,height:844},reducedMotion:'reduce'}:{})
+    const page=await browser.newPage(mobile?{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'}:{})
     page.setDefaultTimeout(7000)
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     page.on('pageerror',error=>errors.push(error.message))
@@ -231,13 +231,22 @@ test('production tour, navigation and fallback', async t => {
     await page.goto(server.resolvedUrls.local[0],{waitUntil:'networkidle'})
     await page.locator(fallback?'#fallback canvas':'body.immersive #world canvas').waitFor({state:'attached'})
     const portrait=page.locator('#cover img')
-    assert.match(await portrait.getAttribute('src'),/binary-rain\.png$/)
-    assert.equal(await portrait.evaluate(img=>img.naturalWidth),1254)
+    assert.match(await portrait.evaluate(img=>img.currentSrc),mobile?/mobile\/binary-rain\.webp$/:/binary-rain\.png$/)
+    assert.equal(await portrait.evaluate(img=>img.naturalWidth),mobile?864:1254)
     assert.equal(await portrait.isVisible(),fallback)
     if(mode==='phone'){
+      const width=await page.locator('#world canvas').evaluate(canvas=>canvas.width)
+      assert.ok(width>=390&&width<=527,'phone render resolution is bounded even at 3x density')
+      await page.emulateMedia({reducedMotion:'no-preference'})
       await page.evaluate(()=>scrollTo(0,(document.body.offsetHeight-innerHeight)*.028))
+      await page.waitForFunction(()=>{
+        const opacity=Number(document.querySelector('#home').style.opacity)
+        return opacity>0&&opacity<1
+      })
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('#home')).visibility==='hidden')
       await page.evaluate(()=>scrollTo(0,0))
+      await page.waitForFunction(()=>document.querySelector('#home').style.opacity==='1')
+      await page.emulateMedia({reducedMotion:'reduce'})
     }
     if(!mobile){
       await page.reload({waitUntil:'networkidle'})
@@ -253,8 +262,14 @@ test('production tour, navigation and fallback', async t => {
       await page.waitForFunction(()=>Math.abs(scrollY/(document.body.offsetHeight-innerHeight)-.15)<.0005)
       await page.waitForSelector('button[aria-label="Workstation"][aria-current]',{state:'attached'})
       const assets=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname))
-      assert.ok(assets.includes('/side.png'))
-      assert.ok(assets.includes('/jj-hood.png'))
+      if(mobile){
+        for(const name of ['binary-rain','window','skyline','front','side','jj-hood'])
+          assert.ok(assets.includes('/mobile/'+name+'.webp'),name)
+        assert.ok(!assets.some(url=>url.endsWith('.png')||url==='/window.webp'||url==='/skyline.webp'))
+      }else{
+        assert.ok(assets.includes('/side.png'))
+        assert.ok(assets.includes('/jj-hood.png'))
+      }
       assert.ok(!assets.includes('/shirt.png'))
       assert.ok(!assets.includes('/turnaround.png'))
       await page.keyboard.press('Home')

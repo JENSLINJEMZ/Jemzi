@@ -14,7 +14,7 @@ function texture(source){
   return map
 }
 
-export function studio(screen,city,art,front,side,mark,mask) {
+export function studio(screen,city,art,front,side,mark,mask,mobile) {
   const room = new T.Scene()
   const glow = new T.MeshBasicMaterial({color:lime})
   const black = new T.MeshStandardMaterial({color:0x101314,roughness:.68})
@@ -49,7 +49,8 @@ export function studio(screen,city,art,front,side,mark,mask) {
   const backdrop=add(room,new T.CylinderGeometry(15,15,14,80,1,true),
     new T.MeshBasicMaterial({map:city,side:T.BackSide,color:0x959990}),0,2,0)
   const glass=new Reflector(new T.CircleGeometry(14.99,96),{
-    textureWidth:640,textureHeight:384,color:0x596360,clipBias:.002
+    textureWidth:mobile?192:640,textureHeight:mobile?320:384,multisample:mobile?0:4,
+    color:0x596360,clipBias:.002
   })
   glass.position.y=-2.45
   glass.rotation.x=-Math.PI/2
@@ -224,21 +225,33 @@ export function studio(screen,city,art,front,side,mark,mask) {
   ]
   const track=i=>new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v.slice(i,i+3))))
   const position=track(0),focus=track(3)
+  // Pan from the tower to the keyboard within the narrower field of view.
+  const phoneFocus=track(3)
+  phoneFocus.points[5].set(3.08,1,.45)
+  phoneFocus.points[6].set(.23,.9,1.82)
+  phoneFocus.points[7].set(.05,1.12,1.32)
   const eye=position.points[0],center=focus.points[0]
-  const avatar=figure(room,art,center,front,side,mark,mask)
+  // Reflect the room on phones without drawing the detailed character twice.
+  if(mobile)room.traverse(item=>item.layers.enable(1))
+  const avatar=figure(room,art,center,front,side,mark,mask,mobile)
   let w,h,opening,offsetX,offsetY
   return function render(renderer,camera,p,x,y,time,pointer){
     const narrow=camera.aspect<1.25
+    const portrait=1-smooth(camera.aspect,.62,1.36)
     const home=1-smooth(p,0,6)
     // Spend more scroll on the turn, then rejoin the monitor shot at its original cue.
     const dolly=p-1.15*smooth(p,14,18)*(1-smooth(p,19,24))
-    const t=p<7?.3*smooth(p,0,7):.3+.7*smooth(dolly,7,25)
+    const trackTime=p<7?.3*smooth(p,0,7):.3+.7*smooth(dolly,7,25)
+    // In portrait, trade the pause behind the monitor for a slower sweep past the PC.
+    const sweep=portrait*smooth(p,4.8,8.4)*(1-smooth(p,15.5,19))
+    const t=T.MathUtils.lerp(trackTime,.5+(p-13)*.03,sweep)
     if(screen.paint(p))screenMap.needsUpdate=true
     if(editor.paint(p>=11.8&&p<=23?time:0))editorMap.needsUpdate=true
-    pc.animate(time)
+    if(p>4&&p<24)pc.animate(time)
     if(w!==innerWidth||h!==innerHeight){
       w=innerWidth
       h=innerHeight
+      if(mobile)glass.getReflectionCamera(camera).layers.set(1)
       const crop=Math.max(0,1.25-camera.aspect)
       focus.points[6].x=path[6][3]+1.32*crop
       focus.points[7].x=path[7][3]-.58*crop
@@ -247,7 +260,7 @@ export function studio(screen,city,art,front,side,mark,mask) {
       offsetY=h/2-img.offsetTop
       opening=T.MathUtils.radToDeg(2*Math.atan(portraitSize*h/(2*eye.distanceTo(center)*img.width)))
     }
-    glass.visible=p>.6&&p<21
+    glass.visible=mobile?p>4.2&&p<18.5:p>.6&&p<21
     backdrop.material.color.setScalar(.006+.233*smooth(p,3.3,6))
     seams.material.opacity=smooth(p,5,6)
     trim.visible=p>5
@@ -255,6 +268,11 @@ export function studio(screen,city,art,front,side,mark,mask) {
     seat.visible=p>=5
     const point=position.getPoint(t)
     const aim=focus.getPoint(t)
+    if(portrait){
+      aim.lerp(phoneFocus.getPoint(t),portrait)
+      point.x+=1.6*portrait*smooth(t,.38,.455)*(1-smooth(t,.46,.545))
+      point.y-=.66*portrait*smooth(t,.45,.5)*(1-smooth(t,.5,.59))
+    }
     // Leave room for the cuffs before the top of the panel crosses the shot.
     aim.y-=.098*smooth(p,.45,3.35)*(1-smooth(p,3.38,4.4))
     aim.y+=.31*smooth(p,3.25,4.11)*(1-smooth(p,4.55,5.9))
@@ -263,7 +281,8 @@ export function studio(screen,city,art,front,side,mark,mask) {
     const response=smooth(p,38.4,40)
     const zoom=smooth(p,41.4,45.25)
     // Centre the camera on the inline "success" at (1092, 469) in the 2100 × 900 display.
-    const offset=narrow?read*(-1.092+menu*.492+response*1.168):.076*zoom
+    const requestX=T.MathUtils.lerp(-1.092-.178*portrait,-.6,menu)
+    const offset=narrow?read*T.MathUtils.lerp(requestX,.076,response):.076*zoom
     point.x+=offset+x*.21*(1-t)
     point.y+=y*.13*(1-t)-zoom*.035
     aim.x+=offset
@@ -272,17 +291,14 @@ export function studio(screen,city,art,front,side,mark,mask) {
     avatar(p,x,y,time,renderer,pointer,point)
     camera.position.copy(point)
     camera.lookAt(aim)
-    const width=narrow?1.88+menu*.34:4.67
+    const width=narrow?1.88+menu*.34-portrait*(.2+.26*response):4.67
     const height=Math.max(2.43,width/camera.aspect)
     const fov=2*Math.atan(height/(2*1.53))*180/Math.PI
-    camera.fov=T.MathUtils.lerp(T.MathUtils.lerp(46+Math.max(0,1.28-camera.aspect)*35,opening,home),fov,read)
+    const lens=46+Math.max(0,1.28-camera.aspect)*35-11*portrait*smooth(t,.52,.6)*(1-smooth(t,.69,.8))
+    camera.fov=T.MathUtils.lerp(T.MathUtils.lerp(lens,opening,home),fov,read)
     // Keep the chair and hands in frame between the tower and the shoulder.
-    const sideShot=smooth(p,12.3,14.95)*(1-smooth(p,15.15,18.6))
-    const portrait=1-smooth(camera.aspect,.62,1.36)
-    const sideFrame=.37*Math.max(0,1.67-camera.aspect)*smooth(p,11.9,15.35)*(1-smooth(p,15.6,18.15))
-    const shift=T.MathUtils.lerp(.268*sideShot,sideFrame,portrait)
-    camera.setViewOffset(w,h,offsetX*home-h*shift,offsetY*home+h*.116*sideShot*(1-portrait),w,h)
-    camera.updateProjectionMatrix()
+    const sideShot=smooth(p,12.3,14.95)*(1-smooth(p,15.15,18.6))*(1-portrait)
+    camera.setViewOffset(w,h,offsetX*home-h*.268*sideShot,offsetY*home+h*.116*sideShot,w,h)
     renderer.render(room,camera)
   }
 }
