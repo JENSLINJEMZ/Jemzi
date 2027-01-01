@@ -262,11 +262,12 @@ export function studio(screen,city,art,front,side,mark,mask) {
     const menu=smooth(p,24,27)*(1-smooth(p,29,32))
     const response=smooth(p,38.4,40)
     const zoom=smooth(p,41.4,45.25)
-    const offset=narrow?read*(-1.092+menu*.492+response*1.303):.211*zoom
+    // Centre the camera on the inline "success" at (1092, 469) in the 2100 × 900 display.
+    const offset=narrow?read*(-1.092+menu*.492+response*1.168):.076*zoom
     point.x+=offset+x*.21*(1-t)
-    point.y+=y*.13*(1-t)-zoom*.198
+    point.y+=y*.13*(1-t)-zoom*.035
     aim.x+=offset
-    aim.y-=zoom*.198
+    aim.y-=zoom*.035
     point.z=T.MathUtils.lerp(point.z,.044,zoom)
     avatar(p,x,y,time,renderer,pointer,point)
     camera.position.copy(point)

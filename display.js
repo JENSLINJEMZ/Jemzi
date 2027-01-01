@@ -246,7 +246,7 @@ export function desktop() {
       const y=240+i*35
       box(1560,y,516,32,bar)
       ui(s,1575,y+24)
-      ui('('+[2,0,2,0,5,3][i]+')   ›',2002,y+24)
+      ui('('+[2,0,2,0,6,2][i]+')   ›',2002,y+24)
     })
     section(464,170,'Scan & Analysis')
     const percent=Math.round(78+22*ramp(p,26,39))
@@ -277,7 +277,7 @@ export function desktop() {
       ui(s,1609,762+36*i,white,22)
     })
   }
-  function editors(repeater,granted,typed){
+  function editors(repeater,received,typed){
     const y=repeater?200:420
     for(const x of [10,776]){
       box(x,y,758,748-y,line)
@@ -294,33 +294,29 @@ export function desktop() {
       if(repeater)box(x+2,693,754,53,bar)
     }
     const request=['POST /api/auth/login HTTP/1.1','Host: target.com','User-Agent: Mozilla/5.0 (X11; Linux x86_64)',
-      'Content-Type: application/json','Accept: application/json','Origin: https://target.com','',
-      '{','  "user": "jemz",','  "workspace": "engagement-lab"','}']
-    const response=['HTTP/1.1 200 OK','Content-Type: application/json','Cache-Control: no-store','X-Scene: preview','',
-      '{','  "status": "success",','  "user": {','    "name": "Jemz",','    "workspace": "engagement-lab"','  } }']
-    const size=repeater?25:20
-    const step=repeater?37:22
+      'Content-Type: application/json','Content-Length: 54','Accept: application/json','Origin: https://target.com',
+      '{','  "email": "admin@target.com",','  "password": "'+typed+'"','}']
+    const response=['HTTP/1.1 200 OK','Content-Type: application/json','Set-Cookie: session=••••••••••…;',
+      '  HttpOnly; Secure','{','  "status": "success",','  "user": {','    "id": 1,',
+      '    "email": "admin@target.com",','    "role": "admin",','    "access": "full"','  } }']
+    const size=repeater?25:19
+    const step=repeater?33:20
     for(const [x,lines] of [[10,request],[776,response]]){
-      if(repeater&&x===776&&!granted)continue
+      const reply=x===776
+      if(repeater&&reply&&!received)continue
       lines.forEach((s,i)=>{
         const top=y+98+i*step+(repeater?14:0)
         text(String(i+1).padStart(2),x+10,top,gray,size-2)
         const colon=s.indexOf(': ')
-        if(i===0)text(s,x+68,top,blue,size)
+        if(i===0)text(s,x+68,top,reply?'#74e6d1':blue,size)
         else if(colon<0)text(s,x+68,top,white,size)
         else{
-          text(s.slice(0,colon+1),x+68,top,i<6?blue:white,size)
+          const field=s.trimStart().startsWith('"')
+          text(s.slice(0,colon+1),x+68,top,field?(reply?green:'#ffe16c'):blue,size)
           const left=x+68+(colon+2)*size*.6
-          if(repeater&&x===10&&i===8){
-            text('"'+typed+'",',left,top,'#ffe16c',size)
-            if(!granted)box(left+(typed.length+1)*15,top-22,3,28,lime)
-          }else if(repeater&&x===776&&i===6){
-            c.shadowColor='#b1ff1b77'
-            c.shadowBlur=14
-            text('"ACCESS GRANTED"',left,top,lime,34)
-            c.shadowBlur=0
-            text(',',left+327,top,white,size)
-          }else text(s.slice(colon+2),left,top,i<6?white:x===10?'#ffe16c':green,size)
+          const valueColor=s.startsWith('Set-Cookie:')?'#ffe16c':field?green:white
+          text(s.slice(colon+2),left,top,valueColor,size)
+          if(repeater&&!reply&&i===9&&!received)box(left+(typed.length+1)*15,top-22,3,28,lime)
         }
       })
       if(repeater)ui(x===10?'Search request':'200 OK      42 ms      1,562 bytes',x+22,726,x===10?gray:green,21)
@@ -360,16 +356,16 @@ export function desktop() {
     const p=Math.min(39,Math.max(25,Math.round(progress*24)/24))
     if(lastFrame===p)return false
     lastFrame=p
-    const repeater=p>=31,granted=p>=39
-    const typed='jemz.preview'.slice(0,Math.floor(12*ramp(p,32,37.3)))
+    const repeater=p>=31,received=p>=39
+    const typed='•'.repeat(repeater?Math.floor(10*ramp(p,32,37.3)):10)
     toolbar(repeater,p)
     if(!repeater)history()
-    editors(repeater,granted,typed)
+    editors(repeater,received,typed)
     inspector(p)
     events(p)
     if(p>=26.6&&p<29)menu(p>=27.9)
-    const x=530+92*smooth(p,25,26)+192*smooth(p,26.7,28.1)-96*smooth(p,29,30.8)-475*smooth(p,31,32)+typed.length*15-345*smooth(p,37.3,38)
-    const y=284+26*smooth(p,25,26)+125*smooth(p,26.7,28.1)-362*smooth(p,29,30.8)+541*smooth(p,31,32)-449*smooth(p,37.3,38)
+    const x=530+92*smooth(p,25,26)+192*smooth(p,26.7,28.1)-96*smooth(p,29,30.8)-415*smooth(p,31,32)+(repeater?typed.length*15:0)-375*smooth(p,37.3,38)
+    const y=284+26*smooth(p,25,26)+125*smooth(p,26.7,28.1)-362*smooth(p,29,30.8)+542*smooth(p,31,32)-450*smooth(p,37.3,38)
     c.save()
     c.translate(x,y)
     c.fillStyle=white
