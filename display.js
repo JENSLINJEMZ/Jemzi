@@ -351,20 +351,25 @@ export function desktop() {
     options.forEach((s,i)=>ui(s,652,349+48*i,white,23,i===2))
     box(638,405,356,1,'#59616c')
   }
+  const original='admin@123',demo='SQLi demo'
   let lastFrame
   function paint(progress) {
     const p=Math.min(39,Math.max(25,Math.round(progress*24)/24))
     if(lastFrame===p)return false
     lastFrame=p
     const repeater=p>=31,received=p>=39
-    const typed='•'.repeat(repeater?Math.floor(10*ramp(p,32,37.3)):10)
+    const typed=p<34.5
+      ?original.slice(0,Math.round(original.length*(1-ramp(p,32.15,34.1))))
+      :demo.slice(0,Math.round(demo.length*ramp(p,34.5,37.1)))
     toolbar(repeater,p)
     if(!repeater)history()
     editors(repeater,received,typed)
     inspector(p)
     events(p)
     if(p>=26.6&&p<29)menu(p>=27.9)
-    const x=530+92*smooth(p,25,26)+192*smooth(p,26.7,28.1)-96*smooth(p,29,30.8)-415*smooth(p,31,32)+(repeater?typed.length*15:0)-375*smooth(p,37.3,38)
+    const caret=303+typed.length*15
+    const x=530+92*smooth(p,25,26)+192*smooth(p,26.7,28.1)-96*smooth(p,29,30.8)
+      +(caret-718)*smooth(p,31,32)+(78-caret)*smooth(p,37.3,38)
     const y=284+26*smooth(p,25,26)+125*smooth(p,26.7,28.1)-362*smooth(p,29,30.8)+542*smooth(p,31,32)-450*smooth(p,37.3,38)
     c.save()
     c.translate(x,y)
