@@ -18,7 +18,7 @@ The monitor hides the transition from the opening portrait to the seated figure 
 
 The workstation uses a virtual 34-inch ultrawide and a portrait 24-inch display. The glass side of the PC faces the seat. Its round cooler display shows a simulated temperature and never reads device sensors. All desktop activity is drawn locally in `display.js`. No real interception, database access, or network testing takes place. The camera in `studio.js` moves continuously from the portrait to the display. `city.js` projects the HTML links onto the buildings with the same perspective as the WebGL camera. The original project copy and URLs are in `index.html`, with expanded descriptions in `projects.js`.
 
-In Contact, the orbiting 3D @ follows the pointer. Select the address to open a mail app or press the adjacent button to copy it. If the browser blocks clipboard access, the address is selected for manual copying.
+In Contact, the hanging access pass reuses the opening portrait. It descends as you scroll and tilts with the pointer. Reduced motion keeps it still. Select the address to open a mail app or press the adjacent button to copy it. If the browser blocks clipboard access, the address is selected for manual copying.
 
 Without WebGL2, the site keeps the canvas desktop and portfolio over the city artwork. Reduced motion uses fixed views between sections unless the visitor explicitly starts the tour.
 

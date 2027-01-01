@@ -8,6 +8,7 @@ const points=[0,15,52,stops[0],100]
 const details=Array.from(document.querySelectorAll('#about p,#about .primary'))
 const nav=Array.from(document.querySelectorAll('nav a'))
 const cover=$('#cover'), shade=$('#shade'), world=$('#world')
+const pass=$('#contact .pass')
 const mobile=matchMedia(cover.querySelector('source').media).matches
 const tour=$('.tour'), scrollButton=$('.scroll')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -211,7 +212,11 @@ function frame(now){
     if(!a)return
     s.style.opacity=a
     const shift=(1-a)*(p>points[j]?-42:42)
-    s.style.transform=(!still&&j!==1)?'translateY('+shift+'px)':'none'
+    if(j===4){
+      s.style.setProperty('--drop',still?0:1-a)
+      pass.style.setProperty('--x',x.toFixed(3))
+      pass.style.setProperty('--y',y.toFixed(3))
+    }else s.style.transform=(!still&&j!==1)?'translateY('+shift+'px)':'none'
   })
   if(alpha[2])details.forEach((item,j)=>{
     const reveal=still?1:smooth(p,49+j*.55,50.4+j*.55)
@@ -230,9 +235,9 @@ function frame(now){
   const flash=still?0:smooth(p,43,45)*(1-smooth(p,47.1,49))
   shade.style.backgroundColor=flash?'rgba(3,5,8,'+flash+')':''
   const immersive=document.body.classList.contains('immersive')
-  shade.style.opacity=Math.max(flash,alpha[2],immersive?0:Math.max(alpha[3]*.8,alpha[4]))
+  shade.style.opacity=Math.max(flash,alpha[2],immersive?0:alpha[3]*.8)
   const scene=still?(p<4?0:p<25?points[1]:p<45?Math.min(p,40):p<56?points[2]:p<91?stops[projects.index]:100):p
-  if(draw)draw(scene,x,y,time,pointer,alpha[4])
+  if(draw&&alpha[4]<1)draw(scene,x,y,time,pointer)
   const label=p<25?'01   /   Workstation':p<31?'02   /   Proxy':p<39?'03   /   Repeater':''
   if($('.scene-label').textContent!==label)$('.scene-label').textContent=label
   $('.scene-label').hidden=!label

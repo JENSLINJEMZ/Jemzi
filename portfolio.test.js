@@ -314,7 +314,12 @@ test('production tour, navigation and fallback', async t => {
     }
     if(mobile)await page.tap('nav a[href="#contact"]')
     else await page.keyboard.press('End')
-    await page.waitForSelector('#contact:not([inert]) .mail')
+    await page.waitForFunction(()=>document.querySelector('#contact').style.opacity==='1')
+    const badge=await page.locator('#contact .badge').boundingBox()
+    const title=await page.locator('#contact h2').boundingBox()
+    assert.ok(mobile?badge.y+badge.height<title.y:badge.x>title.x+title.width,'the access pass clears the heading')
+    assert.equal(await page.locator('.badge picture img').evaluate(img=>img.currentSrc),await portrait.evaluate(img=>img.currentSrc))
+    if(mobile)assert.equal(await page.locator('.pass').evaluate(el=>getComputedStyle(el).animationName),'none')
     const mail=await page.getAttribute('#contact .mail','href')
     assert.equal(mail,'mailto:jenslinjemz123@gmail.com')
     assert.equal(await page.locator('#contact .links a[href^="https://"]').count(),3)
