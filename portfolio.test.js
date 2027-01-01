@@ -265,7 +265,7 @@ test('production tour, navigation and fallback', async t => {
       if(mobile){
         for(const name of ['binary-rain','window','skyline','front','side','jj-hood'])
           assert.ok(assets.includes('/mobile/'+name+'.webp'),name)
-        assert.ok(!assets.some(url=>url.endsWith('.png')||url==='/window.webp'||url==='/skyline.webp'))
+        assert.ok(!assets.some(url=>url.endsWith('.png')&&url!=='/logos/minecraft.png'||url==='/window.webp'||url==='/skyline.webp'))
       }else{
         assert.ok(assets.includes('/side.png'))
         assert.ok(assets.includes('/jj-hood.png'))
@@ -280,6 +280,9 @@ test('production tour, navigation and fallback', async t => {
     const repos=['BountyBastion','Minecraft-Server','Orbix','Nabula']
     assert.deepEqual(await page.locator('.work a').evaluateAll(links=>links.map(a=>a.href)),
       repos.map(repo=>'https://github.com/JENSLINJEMZ/'+repo))
+    const logos=await page.locator('.work a').evaluateAll(links=>links.map(a=>
+      [...a.querySelectorAll('img')].map(img=>img.naturalWidth&&new URL(img.src).pathname.split('/').pop())))
+    assert.deepEqual(logos,[['bounty-bastion.svg'],['minecraft.png','minecraft.svg'],['orbits.svg'],['nebula.svg']])
     if(fallback){
       assert.ok(await page.locator('.work').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight))
     }else{
@@ -309,7 +312,8 @@ test('production tour, navigation and fallback', async t => {
       await page.click('[aria-label="Previous project"]')
       await page.waitForFunction(()=>document.querySelector('.district span').textContent==='03 / 04')
     }
-    await page.keyboard.press('End')
+    if(mobile)await page.tap('nav a[href="#contact"]')
+    else await page.keyboard.press('End')
     await page.waitForSelector('#contact:not([inert]) .mail')
     const mail=await page.getAttribute('#contact .mail','href')
     assert.equal(mail,'mailto:jenslinjemz123@gmail.com')

@@ -1,36 +1,3 @@
-import {panel} from './display.js'
-
-// Oscilloscope-style marks for the four illuminated facades.
-function artwork(i) {
-  const {c,canvas}=panel(400,400)
-  c.translate(200,200)
-  if(i===3)c.translate(-58,-97)
-  c.lineWidth=1.7
-  for(let j=0;j<49;j++){
-    const t=j/48
-    c.strokeStyle='rgba(200,255,95,'+(.35+.64*t)+')'
-    c.beginPath()
-    if(i===0){
-      const k=165-t*91
-      for(let v=0;v<=6;v++){
-        const a=v*Math.PI/3+t*1.03
-        c.lineTo(k*Math.sin(a),k*Math.cos(a))
-      }
-    }else if(i===1){
-      const x=300*t-150,h=30+120*Math.pow(Math.sin(7*t),2)*Math.sin(t*3)
-      c.roundRect(x,-h,3,h*2,2)
-    }else if(i===2){
-      c.ellipse(0,0,59+24*Math.sin(t*13),160,t*Math.PI,0,Math.PI*2)
-    }else{
-      c.ellipse(0,0,158*Math.cos((t-.5)*2.9),27+15*Math.sin(t*12),-.54,0,Math.PI*2)
-      c.stroke()
-      c.translate(2.43,4.05)
-    }
-    c.stroke()
-  }
-  return canvas
-}
-
 export const stops=[60,68,76,84]
 
 export function projectSigns(stop,seek){
@@ -40,9 +7,6 @@ export function projectSigns(stop,seek){
   const state={links,focus:0,selected:0,index:0}
   let opened=false
   links.forEach((a,i)=>{
-    const mark=artwork(i)
-    mark.setAttribute('aria-hidden','true')
-    a.prepend(mark)
     a.dataset.number='0'+(i+1)
     a.onclick=e=>{
       if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!document.body.classList.contains('immersive'))return

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <defs>
+    <linearGradient id="enamel" x2=".8" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#b8e3dc"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(50 -9)">
+    <path d="M260 34 442 132V336C442 442 366 542 260 604 154 542 78 442 78 336V132Z" fill="#0f766e" stroke="#0f172a" stroke-width="16" transform="translate(0 10)"/>
+    <path d="M260 34 442 132V336C442 442 366 542 260 604 154 542 78 442 78 336V132Z" fill="url(#enamel)" stroke="#fff" stroke-width="6"/>
+    <path d="M260 68 412 150V336C412 425 350 511 260 565 170 511 108 425 108 336V150Z" fill="none" stroke="#0f766e" stroke-width="6" stroke-dasharray="14 9"/>
+    <path d="M163 255V215H196V237H229V215H262V237H295V215H328V237H357V255M179 496H341" fill="none" stroke="#0f172a" stroke-width="12"/>
+    <path fill="#0f172a" fill-rule="evenodd" d="M179 274H269Q334 274 334 324 334 356 305 366 343 375 343 413 343 470 271 470H179ZM230 312V350H264Q283 350 283 330 283 312 262 312ZM230 388V432H267Q290 432 290 410 290 388 267 388Z"/>
+    <circle cx="400" cy="210" r="39" fill="#fbb22b" stroke="#0f172a" stroke-width="8"/>
+    <circle cx="400" cy="210" r="12" fill="#0f172a"/>
+    <path d="M400 157V185M400 235V263M347 210H375M425 210H453" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

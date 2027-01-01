@@ -149,7 +149,8 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
  #about p{font-size:14px;max-width:75vw;margin:7px 0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.work canvas,.district{display:none}
+.work svg,.district,.minecraft img:last-child{display:none}
+.project-logo,.minecraft img{width:100%}
 .immersive #projects{inset:0;translate:none;width:100%;pointer-events:none}
 .immersive #projects>.eyebrow{display:none}
 .immersive #projects>h2{
@@ -171,11 +172,15 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 .immersive .work strong{font-size:72px;line-height:1.1}
 .immersive .work a span{display:block;font-size:30px;line-height:1.28;max-width:460px;color:#e4efdf}
 .immersive .work small{font-size:23px;letter-spacing:2px}
-.immersive .work svg{width:47px;height:47px;position:absolute;top:39px;right:36px}
-.immersive .work canvas{pointer-events:none;display:block;position:absolute;right:2px;bottom:66px;width:333px;transition:transform .65s}
+.immersive .work svg{display:block;width:47px;height:47px;position:absolute;top:39px;right:36px}
+.immersive .project-logo{
+  pointer-events:none;position:absolute;right:31px;bottom:110px;width:250px;aspect-ratio:1;
+  filter:drop-shadow(0 10px 10px #0008);transition:transform .45s
+}
 .immersive .work .long-title strong{font-size:61px}
-.immersive .work .long-title canvas{width:278px;bottom:84px}
-.immersive .work a:hover canvas{transform:rotate(12deg) scale(1.06)}
+.immersive .minecraft{display:grid;place-content:center;justify-items:center;gap:15px}
+.immersive .minecraft img:first-child{width:156px;box-shadow:0 8px #284d19}
+.immersive .minecraft img:last-child{display:block;width:250px}
 .immersive .district{
   display:flex;position:absolute;bottom:14vh;left:50%;translate:-50%;align-items:center;
   gap:1.4em;pointer-events:auto;background:#070c0ddb;font-size:13px
@@ -188,7 +193,8 @@ dialog .close{position:absolute;right:8px;top:8px}
 dialog h2{font-size:clamp(min(38px,9.7vw),7vw,66px);letter-spacing:-.05em;margin:28px 0}
 dialog p{line-height:1.65;font-size:clamp(16px,1.3vw,21px)}
 @media(prefers-reduced-motion:no-preference){
- .immersive .work canvas{animation:float 3.6s ease-in-out infinite alternate}
+ .immersive img.project-logo{animation:float 3.6s ease-in-out infinite alternate}
+ .immersive .work a:is(:hover,:focus-visible) img.project-logo{transform:scale(1.06)}
  @keyframes float{from{translate:0 -7px}to{translate:0 7px}}
  dialog[open],dialog[open]::backdrop{animation:reveal .5s ease-out both}
  @keyframes reveal{0%,28%{opacity:0}100%{opacity:1}}
