@@ -318,7 +318,7 @@ test('production tour, navigation and fallback', async t => {
       await scrollToPercent(40)
       await page.waitForFunction(()=>displayText.has('"success",'))
       const reply=await page.evaluate(()=>Array.from(displayText))
-      assert.ok(reply.includes(`"SELECT 'JEMZ'"`))
+      assert.ok(reply.includes(`"' OR 1=1--"`))
       for(const value of ['HTTP/1.1 200 OK','"admin@target.com",','"admin",','"full"'])assert.ok(reply.includes(value),value)
       assert.ok(!reply.includes('"ACCESS GRANTED"'))
       await page.evaluate(()=>displayText.clear())
