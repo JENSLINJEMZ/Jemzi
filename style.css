@@ -173,6 +173,8 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 .immersive .work small{font-size:23px;letter-spacing:2px}
 .immersive .work svg{width:47px;height:47px;position:absolute;top:39px;right:36px}
 .immersive .work canvas{pointer-events:none;display:block;position:absolute;right:2px;bottom:66px;width:333px;transition:transform .65s}
+.immersive .work .long-title strong{font-size:61px}
+.immersive .work .long-title canvas{width:278px;bottom:84px}
 .immersive .work a:hover canvas{transform:rotate(12deg) scale(1.06)}
 .immersive .district{
   display:flex;position:absolute;bottom:14vh;left:50%;translate:-50%;align-items:center;
@@ -183,7 +185,7 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 dialog{width:min(90vw,600px);padding:clamp(28px,4vw,54px);border:1px solid #beff44;background:#090f0fef;color:white}
 dialog::backdrop{background:#020405aa;backdrop-filter:blur(9px)}
 dialog .close{position:absolute;right:8px;top:8px}
-dialog h2{font-size:clamp(38px,7vw,66px);letter-spacing:-.05em;margin:28px 0}
+dialog h2{font-size:clamp(min(38px,9.7vw),7vw,66px);letter-spacing:-.05em;margin:28px 0}
 dialog p{line-height:1.65;font-size:clamp(16px,1.3vw,21px)}
 @media(prefers-reduced-motion:no-preference){
  .immersive .work canvas{animation:float 3.6s ease-in-out infinite alternate}

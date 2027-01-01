@@ -277,11 +277,13 @@ test('production tour, navigation and fallback', async t => {
     }
     await page.click('#home .primary')
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#projects')).opacity==='1')
-    assert.equal(await page.locator('.work a[href^="https://github.com/JENSLINJEMZ/"]').count(),4)
+    const repos=['BountyBastion','Minecraft-Server','Orbix','Nabula']
+    assert.deepEqual(await page.locator('.work a').evaluateAll(links=>links.map(a=>a.href)),
+      repos.map(repo=>'https://github.com/JENSLINJEMZ/'+repo))
     if(fallback){
       assert.ok(await page.locator('.work').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight))
     }else{
-      const names=['Sudo Society','ScreenSYNC','Nebula','ORBits']
+      const names=['BountyBastion','Minecraft Server','ORBits','Nebula']
       for(let i=0;i<4;i++){
         if(i)await page.click('[aria-label="Next project"]')
         const link=page.locator('.work a').nth(i)
@@ -297,6 +299,7 @@ test('production tour, navigation and fallback', async t => {
         assert.equal(await page.textContent('.district span'),'0'+(i+1)+' / 04')
         await link.click()
         assert.equal(await page.textContent('#project-title'),names[i])
+        assert.ok((await page.textContent('dialog p')).includes(['Telegram','MinePulse','ORBits','Nebula'][i]))
         assert.equal(await page.getAttribute('dialog a','href'),await link.getAttribute('href'))
         await page.waitForTimeout(520)
         await page.keyboard.press('Escape')

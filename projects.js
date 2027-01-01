@@ -39,12 +39,6 @@ export function projectSigns(stop,seek){
   const district=document.querySelector('.district')
   const state={links,focus:0,selected:0,index:0}
   let opened=false
-  const details=[
-    'Form a team, pick a security challenge and track your position on the leaderboard. Sudo Society is my capture-the-flag competition platform.',
-    'ScreenSYNC samples colors around the edges of a phone or desktop display and maps them to individual Bluetooth LEDs for ambient lighting.',
-    'Nebula brings group conversations, replies and voice rooms together. It uses Socket.IO for messaging and WebRTC for live audio.',
-    'ORBits is a floating desktop companion for Windows. Share a screen, then ask questions by voice or text while keeping your workspace in view.'
-  ]
   links.forEach((a,i)=>{
     const mark=artwork(i)
     mark.setAttribute('aria-hidden','true')
@@ -57,7 +51,7 @@ export function projectSigns(stop,seek){
       state.selected=i
       modal.querySelector('.eyebrow').textContent=a.querySelector('small').textContent
       modal.querySelector('h2').textContent=a.querySelector('strong').textContent
-      modal.querySelector('p').textContent=details[i]
+      modal.querySelector('p').textContent=a.dataset.description
       modal.querySelector('a').href=a.href
       opened=true
       modal.showModal()

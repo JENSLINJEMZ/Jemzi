@@ -8,7 +8,7 @@ Use Node.js 24 and npm. Run `npm ci` once and `npm run dev` to start Vite. Run `
 
 ## Content
 
-The cover uses the GitHub handle as a display name. The About section and contact links use the [public profile README](https://github.com/JENSLINJEMZ/JENSLINJEMZ/blob/main/README.md). The English project descriptions summarize [Sudo Society](https://github.com/JENSLINJEMZ/sudo_society_beta), [ScreenSYNC](https://github.com/JENSLINJEMZ/ScreenSYNC), [Nebula](https://github.com/JENSLINJEMZ/Nabula) and [ORBits](https://github.com/JENSLINJEMZ/Orbix). Edit the copy and links in `index.html`. They are a snapshot and do not require a GitHub token.
+The cover uses the GitHub handle as a display name. The About section and contact links use the [public profile README](https://github.com/JENSLINJEMZ/JENSLINJEMZ/blob/main/README.md). The project signs feature [BountyBastion](https://github.com/JENSLINJEMZ/BountyBastion), [Minecraft Server](https://github.com/JENSLINJEMZ/Minecraft-Server), [ORBits](https://github.com/JENSLINJEMZ/Orbix) and [Nebula](https://github.com/JENSLINJEMZ/Nabula). Edit each link, summary and `data-description` in `index.html`. They are a snapshot and do not require a GitHub token.
 
 The homepage opens with Jenslin's Binary Rain portrait (`public/binary-rain.png`), including the particle shoulders. This is also the loading and non-WebGL cover. Scrolling reveals the seated typing pose from `public/front.png`. The collar, fingertips and keys are aligned to this 1254 × 1254 artwork in `figure.js`.
 
