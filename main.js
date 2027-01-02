@@ -1,6 +1,7 @@
 import {desktop,ramp,smooth} from './display.js'
 
 import {projectSigns,stops} from './projects.js'
+import {accessPass} from './access-pass.js'
 
 const $=selector=>document.querySelector(selector)
 const sections=Array.from(document.querySelectorAll('main section'))
@@ -36,6 +37,7 @@ $('.copy').onclick=async()=>{
 }
 const screen=desktop()
 const projects=projectSigns(stop,travel)
+accessPass(pass,projects.links,reduced)
 let draw, dirty=true
 const pointer={x:0,y:0,active:0}
 let hovering=false

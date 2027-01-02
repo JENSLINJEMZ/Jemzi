@@ -116,17 +116,27 @@
         <a href="https://medium.com/@Jenslinjemz"><svg aria-hidden="true"><use href="#medium"/></svg>Medium <svg aria-hidden="true"><use href="#external"/></svg></a>
       </div>
     </div>
-    <div class="pass" aria-hidden="true">
-      <div class="strap"><b>JEMZ &nbsp; ✳ &nbsp; JEMZ &nbsp; ✳ &nbsp; JEMZ &nbsp; ✳ &nbsp;</b></div>
+    <div class="pass">
+      <div class="strap" aria-hidden="true"><b>JEMZ &nbsp; ✳ &nbsp; JEMZ &nbsp; ✳ &nbsp; JEMZ &nbsp; ✳ &nbsp;</b></div>
       <div class="clip"></div>
-      <div class="badge">
-        <div class="badge-top"><img src="/mark.svg" alt="">ID / 05</div>
-        <picture>
-          <source media="(max-width:700px), (max-width:1024px) and (pointer:coarse)" srcset="/mobile/binary-rain.webp">
-          <img src="/binary-rain.png" alt="">
-        </picture>
-        <div class="identity"><b>Jenslin Jemz</b><small>Ethical Hacker &nbsp; / &nbsp; Developer</small></div>
-        <div class="barcode">JJ</div>
+      <div class="pass-card">
+        <div class="badge">
+          <div class="badge-top"><img src="/mark.svg" alt="">ID / 05</div>
+          <picture>
+            <source media="(max-width:700px), (max-width:1024px) and (pointer:coarse)" srcset="/mobile/binary-rain.webp">
+            <img src="/binary-rain.png" alt="">
+          </picture>
+          <div class="identity"><b>Jenslin Jemz</b><small>Ethical Hacker &nbsp; / &nbsp; Developer</small></div>
+          <div class="barcode"><small>↕ Drag · Tap to flip</small>JJ</div>
+          <button type="button" class="turn" aria-label="Flip access pass to show portfolio QR code and résumé"></button>
+        </div>
+        <div class="badge pass-back" inert>
+          <small>Scan for portfolio</small>
+          <img src="/portfolio-qr.svg" alt="Portfolio at jenslinjemz.github.io/Jemzi/">
+          <b>Jenslin Jemz</b>
+          <button class="turn" type="button" aria-label="Flip access pass to show portrait">↻ Flip back</button>
+          <button class="pass-resume" type="button" aria-haspopup="dialog">View résumé ↗</button>
+        </div>
       </div>
     </div>
   </section>
@@ -137,6 +147,14 @@
   <h2 id="project-title"></h2>
   <p></p>
   <a class="primary" target="_blank" rel="noopener">View repository <svg><use href="#external"/></svg></a>
+</dialog>
+<dialog id="pass-profile" aria-labelledby="profile-name">
+  <form method="dialog"><button class="close" aria-label="Close résumé">×</button></form>
+  <div class="eyebrow mono">Résumé &nbsp; / &nbsp; Jenslin S</div>
+  <h2 id="profile-name">Jenslin Jemz<span>.</span></h2>
+  <p>Engineering student, ethical hacker and full stack developer.</p>
+  <ul></ul>
+  <a class="lime" href="mailto:jenslinjemz123@gmail.com">jenslinjemz123@gmail.com</a>
 </dialog>
 <footer>
   <button class="scroll mono"><span><i></i></span><span>Scroll to explore</span></button>

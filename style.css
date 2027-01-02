@@ -101,14 +101,36 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 .links svg{width:1.12em;height:1.12em}
 .links svg:last-child,.work svg{color:var(--lime)}
 .links a:hover svg:last-child{transform:translate(2px,-2px)}
-.pass{position:absolute;right:13%;top:52%;width:20em;aspect-ratio:.705;translate:0 calc(-50% - var(--drop,0)*75vh);pointer-events:none;transform:perspective(1100px) rotateZ(calc(9deg + var(--x,0)*4deg - var(--drop,0)*20deg)) rotateY(calc(var(--x,0)*20deg - 9deg)) rotateX(calc(var(--y,0)*-16deg));font-size:min(1.25vw,2vh);filter:drop-shadow(14px 24px 22px #0009)}
-#contact:not([inert]) .pass{animation:sway 5s ease-in-out infinite alternate}
-@keyframes sway{from{rotate:-1.8deg}to{rotate:1.8deg}}
-.strap{position:absolute;left:50%;bottom:104%;width:23%;height:60vh;translate:-50%;background:linear-gradient(90deg,#739005,transparent 8%,#e0ff5b52 55%,#0003 95%,#0008),repeating-linear-gradient(90deg,#b8ed11 0 2px,#addd01 2px 4px);display:grid;justify-items:center;align-items:end;overflow:hidden}
+.pass{
+ --rope:52dvh;--dx:0px;--dy:0px;
+ position:absolute;right:13%;top:var(--rope);width:20em;aspect-ratio:.705;font-size:min(1.25vw,2vh);
+ translate:var(--dx) calc(-50% + var(--dy) - var(--drop,0)*75vh);
+ /* Rotate towards the same point on the top edge as the card moves. */
+ rotate:calc(atan2(var(--rope)*tan(9deg) - var(--dx),var(--rope) + var(--dy)) - var(--drop,0)*20deg);
+ filter:drop-shadow(14px 24px 22px #0009);touch-action:none;user-select:none;cursor:grab
+}
+.strap{position:absolute;left:50%;bottom:104%;width:23%;height:calc(var(--rope) + 20vw);translate:-50%;transform-origin:bottom;scale:1 var(--stretch,1);background:linear-gradient(90deg,#739005,transparent 8%,#e0ff5b52 55%,#0003 95%,#0008),repeating-linear-gradient(90deg,#b8ed11 0 2px,#addd01 2px 4px);display:grid;justify-items:center;align-items:end;overflow:hidden}
 .strap b{writing-mode:vertical-rl;font:bold 1.45em Arial;color:#172303;white-space:nowrap;padding-bottom:1em;letter-spacing:-.055em}
 .clip{position:absolute;top:-12%;left:36%;width:28%;height:20%;border-radius:.68em;z-index:2;background:linear-gradient(105deg,#181c17,#535653 25%,#151815 53%,#101210 78%,#505550);border:2px solid #090c09;box-shadow:0 3px 4px #000b,inset 0 1px 2px #e9ffd380;display:grid;place-items:center}
 .clip:before{content:"";width:80%;height:23%;border:1px solid #060704;background:#080907;box-shadow:0 2px 0 #fff3,inset 0 -3px #c5fa18}
-.badge{position:absolute;inset:0;border-radius:1.25em;overflow:hidden;background:#080b09;border:1px solid #e5fad088;box-shadow:inset 0 0 0 4px #2b322a,0 3px 0 #000,0 7px 0 #6d7064}
+.pass-card{position:absolute;inset:0;transform-style:preserve-3d;transform:perspective(1100px) rotateY(calc(var(--x,0)*20deg - 9deg)) rotateX(calc(var(--y,0)*-16deg)) rotateY(var(--flip,0deg));transition:transform .55s cubic-bezier(.24,.84,.28,1)}
+.pass-card:has(.pass-back:not([inert])){--flip:180deg}
+.badge{position:absolute;inset:0;backface-visibility:hidden;border-radius:1.25em;overflow:hidden;background:#080b09;border:1px solid #e5fad088;box-shadow:inset 0 0 0 4px #2b322a,0 3px 0 #000,0 7px 0 #6d7064}
+.badge img,.badge:after{pointer-events:none}
+.turn{position:absolute;inset:0;cursor:grab;border-radius:inherit}
+.pass:active,.turn:active{cursor:grabbing}
+.badge button:focus-visible{outline-offset:-5px}
+.pass-back{transform:rotateY(180deg);text-align:center;padding-top:15%;color:var(--lime)}
+.pass-back small{font-size:.8em}
+.pass-back img{display:block;width:62%;margin:5% auto}
+.pass-back b{font-size:1.9em;letter-spacing:-.06em;color:white}
+.pass-back .turn{display:flex;justify-content:center;align-items:flex-end;padding-bottom:30%;font:500 .9em var(--mono)}
+.pass-resume{position:absolute;bottom:0;left:0;width:100%;height:max(17%,44px);background:var(--lime);color:#080b09;font-size:max(12px,1.1em);font-weight:700}
+.pass-resume:hover{background:white;color:black}
+.badge .pass-resume:focus-visible{outline-color:black}
+#pass-profile ul{padding:0;list-style:none;margin:24px 0}
+#pass-profile li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #ffffff38}
+#pass-profile small{color:#c2d6ca}
 .badge:after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,#f4ffcf45,transparent 21% 49%,#efffc316 55%,#e5ff961c 60%,transparent 67%);background-position:calc(45% + var(--x,0)*30%) center;background-size:180% 120%}
 .badge-top{position:absolute;top:6%;left:8%;right:8%;color:#c6ff1d;display:flex;align-items:center;justify-content:space-between;font:.64em var(--mono);letter-spacing:.1em}
 .badge-top img{width:3.6em}
@@ -119,7 +141,8 @@ h2{font-size:clamp(46px,min(7.6vw,13vh),180px);letter-spacing:-.075em;line-heigh
 .identity b{font-size:1.98em;letter-spacing:-.065em}
 .identity small{display:block;font:.64em var(--mono);color:#c2f533;letter-spacing:.14em;margin-top:.48em}
 .barcode{font:bold 1.4em var(--mono);letter-spacing:-.09em;background:#bfff12;position:absolute;bottom:0;height:17%;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 8%;color:#0b0e08}
-.barcode:before{content:"";width:67%;height:47%;background:repeating-linear-gradient(90deg,#070a06 0 1px,transparent 1px 4px,#070a06 4px 9px,transparent 9px 11px,#070a06 11px 13px,transparent 13px 17px,#070a06 17px 20px,transparent 20px 21px,#070a06 21px 23px,transparent 23px 25px)}
+.barcode small{font:bold .52em var(--mono);letter-spacing:0}
+.barcode:before{content:"";width:27%;height:47%;background:repeating-linear-gradient(90deg,#070a06 0 1px,transparent 1px 4px,#070a06 4px 9px,transparent 9px 11px,#070a06 11px 13px,transparent 13px 17px,#070a06 17px 20px,transparent 20px 21px,#070a06 21px 23px,transparent 23px 25px)}
 @media(max-aspect-ratio: 5/4){
  #cover:after{background:linear-gradient(90deg,#010201e8,transparent 70%)}
  h1 svg{width:54vw}
@@ -238,7 +261,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(orientation:portrait){
  #contact{justify-content:center;align-items:flex-end;text-align:center;padding:0 0 max(12svh,70px)}
- .pass{top:31%;right:auto;left:50%;margin-left:-10em;font-size:min(2.55vw,1.3svh,2.7svh - 9px)}
+ .pass{--rope:29dvh;right:auto;left:50%;margin-left:-10em;font-size:min(2.55vw,1.3svh,2.7svh - 9px)}
  #contact .eyebrow{display:none}
  #contact h2{font-size:min(14vw,7svh);margin:0 0 3.4svh}
  .email{margin:auto;font-size:clamp(12px,4vw,21px);gap:7px}
@@ -246,6 +269,19 @@ body:has(dialog[open]){overflow:hidden}
  .mail{padding:0 1em;gap:1em}
  .links{justify-content:center;font-size:clamp(12px,3.8vw,20px);gap:min(5vw,32px);margin-top:max(20px,2svh)}
  .links a{gap:.36em}
+}
+@media(orientation:portrait) and (max-height:700px){
+ #contact h2{font-size:6.4svh;margin-bottom:2svh}
+}
+@media(max-width:440px),(max-height:550px){
+ .barcode small{font-size:9px}
+ .barcode:before{width:15%}
+ .pass-back .turn{padding-bottom:34%}
+}
+@media(max-width:350px),(max-height:420px){
+ .barcode:before{display:none}
+ .pass-back .turn{font-size:0}
+ .pass-back img{width:57%}
 }
 @media(orientation:landscape) and ((max-height:550px) or (max-width:760px)){
  #contact h2{font-size:min(9vw,13vh);margin:2vh 0 4vh}
