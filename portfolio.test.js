@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import {Box3,Group,Texture,Vector3} from 'three'
@@ -202,7 +203,11 @@ test('production tour, navigation and fallback', async t => {
     page.setDefaultTimeout(7000)
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     page.on('pageerror',error=>errors.push(error.message))
-    page.on('download',file=>errors.push('Unexpected download '+file.suggestedFilename()))
+    let expectingResume=false
+    page.on('download',file=>{
+      if(!expectingResume)errors.push('Unexpected download '+file.suggestedFilename())
+      expectingResume=false
+    })
     page.on('request',request=>{
       const url=new URL(request.url())
       if(/\.(bin|points)$/i.test(url.pathname)||url.hostname==='target.com')errors.push(request.url())
@@ -234,6 +239,15 @@ test('production tour, navigation and fallback', async t => {
     assert.match(await portrait.evaluate(img=>img.currentSrc),mobile?/mobile\/binary-rain\.webp$/:/binary-rain\.png$/)
     assert.equal(await portrait.evaluate(img=>img.naturalWidth),mobile?864:1254)
     assert.equal(await portrait.isVisible(),fallback)
+    const resume=page.getByRole('link',{name:'Download résumé (PDF)'})
+    const download=page.waitForEvent('download')
+    expectingResume=true
+    if(mobile)await resume.tap()
+    else await resume.click()
+    const pdf=await download
+    assert.equal(pdf.suggestedFilename(),'Jenslin-S-Resume.pdf')
+    assert.deepEqual(await readFile(await pdf.path()),await readFile('public/Jenslin-S-Resume.pdf'))
+    assert.equal(page.url(),server.resolvedUrls.local[0])
     if(mode==='phone'){
       const width=await page.locator('#world canvas').evaluate(canvas=>canvas.width)
       assert.ok(width>=390&&width<=527,'phone render resolution is bounded even at 3x density')
